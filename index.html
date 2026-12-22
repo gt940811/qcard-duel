@@ -434,6 +434,7 @@ function onRoom(ch){
   }
   render();
  }}
+function oppPeer(){if(!O||!g)return null;return O.peers.find(p=>!p.isMe&&(O.role==='host'?p.peer===g.gp:(p.presence?.role==='host')))||null}
 function leaveRoom(retry){
  if(O?.gr)O.gr.leave().catch(()=>{});O=null;g=null;mode='home';
  if(retry){startSeek();return}
@@ -665,10 +666,16 @@ function vBattle(){
 function vOver(){
  const me=meIdx(),N=g.names,w=g.win;
  let t;if(w===-1)t='平手';else if(mode==='local')t=`${N[w]} 獲勝`;else if(me===null)t=`${N[w]} 獲勝`;else t=w===me?'你贏了':'你輸了';
- const canRe=owner()&&!(O&&O.gone);
+ let reRow;
+ if(mode==='online'){
+  const me2=meIdx(),op=oppPeer(),gone=!op||O.gone,oA=op&&op.presence?.again===g.gid,mA=O.again===g.gid;
+  const st=gone?'對手已退出':oA?'對手按了再來一局':'對手還在看結果';
+  reRow=me2===null?'<span class="note">等兩位玩家決定要不要再來一局…</span>':
+   (gone?'':mA?'<button class="btn main" disabled>已按再來一局</button>':'<button class="btn main" id="again">再來一局</button>')+`<span class="note"${oA?' style="color:var(--ok)"':gone?' style="color:var(--acc)"':''}>${st}${mA&&!gone?'，等他按':''}</span>`;
+ }else reRow='<button class="btn main" id="again">再來一局</button>';
  return `<div class="top"><h3>本局結束</h3><button class="btn sm" id="quit">回首頁</button></div>
  <div class="over panel"><h2${once('ov'+g.gid)?' class="new"':''}>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
- <div class="row">${canRe?'<button class="btn main" id="again">再來一局</button>':(mode==='online'?'<span class="note">等房主開新局…</span>':'')}</div></div>
+ <div class="row">${reRow}</div></div>
  <h2 style="font-size:22px;margin-top:8px">這局的題目</h2>
  <div class="rev">${g.hist.map(h=>{const q=getQ(h.q);if(!q)return '';return `<div class="rv"><div class="w">${esc(q.sub)}・${esc(N[h.d])} ${h.ok?'答對':(h.ch<0?'超時':'答錯，選了 '+L[h.ch])}${q.old?'<span class="tag">非今年老師</span>':''}</div><div>${esc(q.s)}</div><div style="margin-top:4px"><b>正解 ${q.k.map(i=>L[i]).join('、')}：</b>${esc(q.k.map(i=>q.o[i]).join('；'))}</div><details><summary>詳解</summary>${esc(q.e)}</details></div>`}).join('')||'<p class="note">這局沒有作答紀錄。</p>'}</div>`}
 function vWait(){
@@ -734,7 +741,7 @@ document.addEventListener('click',e=>{
   case 'mk':enterRoom('r-'+code4(),'host',false);break;
   case 'join':{const v=($('#code').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(v.length!==4){flash='房間碼是 4 個字。';lastHtml='';render();break}enterRoom('r-'+v,'guest',false);break}
   case 'start':if(g.gp){newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}break;
-  case 'again':if(mode==='online')newGame([nick(),g.names[1]],g.subs,g.old,true);else newGame(g.names,g.subs,g.old);changed();break;
+  case 'again':if(mode==='online'){O.again=g.gid;O.gr.presence({again:g.gid}).catch(()=>{});lastHtml='';render()}else{newGame(g.names,g.subs,g.old);changed()}break;
   case 'quit':if(mode==='online')leaveRoom(false);else{mode='home';g=null;C=null;render()}break;
   case 'cmk':{const ids=shuffle(pool(cfg.subs,cfg.old)).slice(0,N_CH);chalStart('make',ids.map(q=>({q,e:randEff()})),null);break}
   case 'ctake':{const o=dec($('#ccode').value);if(!o){flash='這串碼讀不出來。要整串貼上，從 QC1. 開始。';lastHtml='';render();break}
@@ -746,6 +753,7 @@ document.addEventListener('click',e=>{
 setInterval(()=>{
  const now=Date.now();
  chalTick(now);
+ if(mode==='online'&&O&&g&&g.st==='over'&&O.role==='host'&&O.again===g.gid){const op=oppPeer();if(op&&op.presence?.again===g.gid){newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}}
  if(mode==='online'&&O&&g&&g.st==='wait'){
   const ready=O.role==='host'?!!g.gp:(g.gp&&g.gp===O.me);
   if(ready){if(!O.startAt)O.startAt=now+3000}else O.startAt=0;
