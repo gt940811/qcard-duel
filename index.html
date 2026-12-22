@@ -214,7 +214,8 @@ function publish(){if(O?.gr)O.gr.presence({g,nick:cfg.nick||'房主',role:'host'
 let net='wait',room=null,roomState='wait',lobbyPeers=[],seeking=0,mq=null;
 const nick=()=>(cfg.nick||'').trim().slice(0,16)||'同學';
 const clean=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
-const BROKER='wss://broker.hivemq.com:8884/mqtt',TOPIC='qcardduel-cmu-k7/';
+// several free public servers at once: each message goes through every one that is reachable, so one blocked or down server doesn't matter
+const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],TOPIC='qcardduel-cmu-k7/';
 function initRoom(){
  const isClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
  if(isClaude())return initClaude();
@@ -237,8 +238,10 @@ function initMqtt(){
  s.onload=()=>{
   if(!window.mqtt){roomState='no';homeStatus();return}
   const id=Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,6);
-  let client;
-  try{client=window.mqtt.connect(BROKER,{clientId:'qcd_'+id,clean:true,keepalive:15,reconnectPeriod:1500,connectTimeout:10000})}catch(e){roomState='no';homeStatus();return}
+  const cs=[];
+  for(const url of BROKERS){try{cs.push(window.mqtt.connect(url,{clientId:'qcd_'+id+'_'+cs.length,clean:true,keepalive:15,reconnectPeriod:2500,connectTimeout:10000}))}catch(e){}}
+  if(!cs.length){roomState='no';homeStatus();return}
+  const client=multi(cs);
   mq=mqttNet(client,id);room=mq;
   let first=true;
   client.on('connect',()=>{if(first){first=false;roomState='yes';lobbyWatch(room)}homeStatus();clock()});
@@ -248,6 +251,21 @@ function initMqtt(){
  s.onerror=()=>{roomState='no';homeStatus()};
  document.head.appendChild(s);
 }
+function multi(cs){
+ const h={};const emit=(e,...a)=>(h[e]||[]).forEach(f=>f(...a));
+ const m={get connected(){return cs.some(c=>c.connected)},
+  on(e,f){(h[e]=h[e]||[]).push(f)},
+  publish(t,p){cs.forEach(c=>{if(c.connected)try{c.publish(t,p)}catch(e){}})},
+  subscribe(f){m.subs.add(f);cs.forEach(c=>{if(c.connected)try{c.subscribe(f)}catch(e){}})},
+  unsubscribe(f){m.subs.delete(f);cs.forEach(c=>{if(c.connected)try{c.unsubscribe(f)}catch(e){}})},
+  subs:new Set()};
+ cs.forEach(c=>{
+  c.on('connect',()=>{m.subs.forEach(f=>{try{c.subscribe(f)}catch(e){}});emit('connect')});
+  c.on('close',()=>emit('close'));
+  c.on('message',(t,b)=>emit('message',t,b));
+  c.on('error',()=>{});
+ });
+ return m}
 function mqttNet(client,myId){
  const rooms=new Map();
  client.on('message',(topic,buf)=>{
@@ -261,7 +279,7 @@ function mqttNet(client,myId){
  client.on('connect',()=>rooms.forEach(r=>r.resub()));
  function mk(name){
   const me={peer:myId,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:{},updatedAt:Date.now()};
-  const others=new Map();let hs=[],snap=Object.freeze([me]),t=null,dead=false;
+  const others=new Map(),byes=new Map();let hs=[],snap=Object.freeze([me]),t=null,dead=false;
   const topic=TOPIC+name+'/'+myId;
   const fire=()=>{if(dead)return;snap=Object.freeze([me,...[...others.values()].map(v=>v.p)]);hs.forEach(h=>{try{h({peers:snap,joined:[],left:[],updated:[]})}catch(e){console.error(e)}})};
   const pub=()=>{if(!dead&&client.connected)client.publish(topic,JSON.stringify({p:me.presence}))};
@@ -269,8 +287,9 @@ function mqttNet(client,myId){
   const beat=setInterval(()=>{pub();const now=Date.now();let ch=false;others.forEach((v,id)=>{if(now-v.seen>9000){others.delete(id);ch=true}});if(ch)fire()},2000);
   const r={name,
    recv(id,m){
-    if(m.bye){if(others.delete(id))fire();return}
+    if(m.bye){byes.set(id,Date.now());if(others.delete(id))fire();return}
     if(!m.p||typeof m.p!=='object')return;
+    if(Date.now()-(byes.get(id)||0)<5000)return; // a late copy from another server
     const isNew=!others.has(id);
     others.set(id,{seen:Date.now(),p:{peer:id,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:m.p,updatedAt:Date.now()}});
     if(isNew)pub();
