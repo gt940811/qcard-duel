@@ -131,11 +131,36 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .over h2.new{display:inline-block;animation:stamp .7s cubic-bezier(.2,.8,.3,1.2) both}
 .tbar.hot i{animation:blink .5s infinite alternate}
 .rv{animation:fadeUp .4s both}
-@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+#fx>div{position:absolute;will-change:transform,opacity}
+#fx .bc{left:50%;top:50%;width:180px;height:250px;margin:-125px 0 0 -90px;background:var(--card);color:var(--cink);border-radius:18px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.55);display:flex;flex-direction:column;gap:8px}
+#fx .bc b{font-family:"Noto Serif TC",serif;font-size:26px}
+#fx .bc small{font-size:14px;opacity:.75}
+#fx .bc svg{width:80px;height:80px;margin:auto;stroke-width:1.3}
+#fx .pj{width:72px;height:72px;margin:-36px 0 0 -36px;color:var(--ink);filter:drop-shadow(0 0 10px rgba(244,237,225,.7))}
+#fx .pj svg{width:100%;height:100%;stroke-width:1.6}
+#fx .pj.sm{width:30px;height:30px;margin:-15px 0 0 -15px}
+#fx .pj.ok{color:var(--ok);filter:drop-shadow(0 0 10px rgba(134,214,191,.8))}
+#fx .pj.red{color:var(--acc);filter:drop-shadow(0 0 10px rgba(255,106,74,.8))}
+#fx .sl{height:7px;width:240px;margin:-3px 0 0 -120px;background:var(--ink);border-radius:7px;box-shadow:0 0 18px var(--ink),0 0 4px #fff}
+#fx .ring{width:90px;height:90px;margin:-45px 0 0 -45px;border:5px solid var(--acc);border-radius:50%}
+#fx .ring.ok{border-color:var(--ok)}
+#fx .flash{inset:0;background:var(--ink)}
+#fx .vig{inset:0;box-shadow:inset 0 0 140px 40px rgba(255,106,74,.65)}
+@keyframes quake{0%,100%{transform:none}15%{transform:translate(-10px,6px)}30%{transform:translate(9px,-7px)}45%{transform:translate(-7px,-4px)}60%{transform:translate(6px,5px)}80%{transform:translate(-3px,2px)}}
+.quake{animation:quake .55s}
+.hp b{position:absolute;inset:0 auto 0 0;background:var(--acc);opacity:.75;border-radius:99px}
+.pop em{font-size:24px;top:-30px;animation:up 1.6s .45s both}
+.pl.hit{animation:shake .5s .45s,hitFlash 1s .45s}
+.pl.heal{animation:healGlow 1s .45s}
+.played.new{animation-delay:.8s}
+.qs.new,.opts.new{animation-delay:1s}
+@media(prefers-reduced-motion:reduce){#fx{display:none}*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap" id="app"><p class="note">題卡載入中…</p></div>
+<div id="fx" aria-hidden="true"></div>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -150,6 +175,7 @@ const ICON={
  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
  bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>',
  two:'<circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="3"/><path d="M2 20c1-3.5 3.5-5 6-5s5 1.5 6 5M14.5 15.5c3 0 5.5 1.5 7 4.5"/>',
+ shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
 const ic=(k,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
@@ -468,7 +494,63 @@ function vChal(){
  else{const ch=C.chs[C.i],ok=ch>=0&&q.k.includes(ch),ra=once('crv'+C.t0s+'-'+C.i);body=head+optsHtml(q,{key:true,bad:ok?-1:ch,can:false,anim:ra})+`<p class="res ${ok?'ok':'bad'}${ra?' new':''}">${ok?'答對':ch<0?'超時':'答錯'}</p><p class="hint">正解：${esc(q.h)}</p>`}
  return `<div class="top"><h3>${esc(title)}</h3>${quit}</div><div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div><span class="note">第 ${C.i+1}/${C.cards.length} 張</span></div><div class="stage">${body}</div><p class="note" style="margin-top:10px">${C.role==='make'?'打完會拿到挑戰碼。同學會打同一副牌，每張卡比誰答對、誰比較快。':'對手的作答結果打完才揭曉。'}</p>`}
 
+/* ---------- big effects: card thrown in, attack hitting, HP draining ---------- */
+const RM=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+function fxEl(cls,html,x,y){const d=document.createElement('div');d.className=cls;if(html)d.innerHTML=html;if(x!=null){d.style.left=x+'px';d.style.top=y+'px'}$('#fx').appendChild(d);return d}
+function fxAnim(d,kf,o){if(!d.animate){d.remove();return}const a=d.animate(kf,{fill:'forwards',...o});a.onfinish=()=>d.remove();return a}
+const mid=e=>{const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}};
+function fxPlay(c,fromTop){
+ const E=EFF[c.e],q=getQ(c.q);if(!E||!q)return;
+ const d=fxEl('bc',`<b>${E.n}</b><small>${esc(q.sub)}</small><small>${E.d}</small>${ic(c.e)}`);
+ const y0=(fromTop?-1:1)*window.innerHeight*.65,r0=fromTop?-28:28;
+ fxAnim(d,[{transform:`translateY(${y0}px) scale(.4) rotate(${r0}deg)`,opacity:0},{transform:'translateY(0) scale(1.12) rotate(-4deg)',opacity:1,offset:.42},{transform:'translateY(0) scale(1) rotate(0)',opacity:1,offset:.72},{transform:'translateY(-28vh) scale(.25)',opacity:0}],{duration:1150,easing:'ease-out'});
+}
+function ring(x,y,ok,big){const r=fxEl('ring'+(ok?' ok':''),'',x,y);fxAnim(r,[{transform:'scale(.2)',opacity:1},{transform:`scale(${big?4:2.6})`,opacity:0}],{duration:big?650:500,easing:'ease-out'})}
+function slash(x,y,deg,delay){const s=fxEl('sl','',x,y);fxAnim(s,[{transform:`rotate(${deg}deg) scaleX(0)`,opacity:1},{transform:`rotate(${deg}deg) scaleX(1.15)`,opacity:1,offset:.45},{transform:`rotate(${deg}deg) scaleX(1.2)`,opacity:0}],{duration:420,delay,easing:'ease-out'})}
+function quake(){const a=$('#app');a.classList.remove('quake');void a.offsetWidth;a.classList.add('quake');setTimeout(()=>a.classList.remove('quake'),600)}
+function fly(icon,cls,A,B,dur,delay,scaleTo){const p=fxEl('pj '+cls,ic(icon),A.x,A.y);fxAnim(p,[{transform:'translate(0,0) scale(.5)',opacity:0},{opacity:1,offset:.15},{transform:`translate(${B.x-A.x}px,${B.y-A.y}px) scale(${scaleTo||1.3})`,opacity:1}],{duration:dur,delay:delay||0,easing:'cubic-bezier(.55,0,.95,.55)'})}
+function fxAttack(e,aEl,dEl,ok,iTake){
+ if(!aEl||!dEl)return;
+ const A=mid(aEl),D=mid(dEl),T=430;
+ if(e==='heavy'){const h=fxEl('pj','',D.x,D.y);h.innerHTML=ic('heavy');fxAnim(h,[{transform:'translateY(-220px) rotate(-60deg) scale(1.6)',opacity:0},{opacity:1,offset:.2},{transform:'translateY(0) rotate(15deg) scale(1.6)',opacity:1,offset:.85},{transform:'translateY(0) rotate(5deg) scale(1.5)',opacity:0}],{duration:T+250,easing:'cubic-bezier(.6,0,1,.6)'})}
+ else fly(e,'',A,D,T,0,e==='quick'?1.6:1.3);
+ setTimeout(()=>{
+  if(ok){ // blocked: shield pops, a spark flies back at the attacker
+   const sh=fxEl('pj ok',ic('shield'),D.x,D.y);fxAnim(sh,[{transform:'scale(.3)',opacity:0},{transform:'scale(1.5)',opacity:1,offset:.35},{transform:'scale(1.3)',opacity:1,offset:.7},{transform:'scale(1.8)',opacity:0}],{duration:700});
+   ring(D.x,D.y,true);
+   fly('quick','sm red',D,A,320,180,1.2);setTimeout(()=>ring(A.x,A.y,false),500);
+   return}
+  ring(D.x,D.y,false,e==='heavy');
+  if(e==='atk'){slash(D.x,D.y,-35,0);slash(D.x,D.y,35,110)}
+  else if(e==='heavy'){quake();slash(D.x,D.y,-10,0)}
+  else if(e==='quick'){const b=fxEl('pj','',D.x,D.y);b.innerHTML=ic('quick');fxAnim(b,[{transform:'scale(2)',opacity:1},{opacity:0,offset:.2},{opacity:1,offset:.4},{opacity:0,offset:.6},{transform:'scale(2.4)',opacity:1,offset:.8},{transform:'scale(2.6)',opacity:0}],{duration:520});const f=fxEl('flash');fxAnim(f,[{opacity:.35},{opacity:0}],{duration:260})}
+  else if(e==='drain'){for(let i=0;i<6;i++){const jit={x:D.x+(Math.random()-.5)*80,y:D.y+(Math.random()-.5)*30};fly('drain','sm red',jit,A,520,i*70,.8)}setTimeout(()=>ring(A.x,A.y,true),900)}
+  if(iTake){const v=fxEl('vig');fxAnim(v,[{opacity:0},{opacity:1,offset:.2},{opacity:0}],{duration:800})}
+ },T);
+}
+function hpAnim(){
+ document.querySelectorAll('.hp[data-from]').forEach(h=>{
+  const f=+h.dataset.from,t=+h.dataset.to;if(f===t||!h.firstElementChild||!h.firstElementChild.animate)return;
+  const w=v=>(v/HP*100)+'%',ghost=h.children[0],bar=h.children[1];
+  bar.animate([{width:w(f)},{width:w(t)}],{duration:350,delay:450,easing:'ease-out',fill:'forwards'});
+  ghost.animate([{width:w(f)},{width:w(t)}],{duration:700,delay:1050,easing:'ease-in-out',fill:'forwards'});
+ })}
+function fxCheck(){
+ hpAnim();
+ if(RM.matches)return;
+ if(mode==='chal'){if(C&&C.k==='ans'&&once('fxc'+C.t0s+'-'+C.i))fxPlay(C.cards[C.i],true);return}
+ if(!g||!g.ph||(mode!=='bot'&&mode!=='local'&&mode!=='online'))return;
+ const ph=g.ph,me=meIdx(),view=me===null?0:me;
+ if(ph.k==='ans'&&ph.c&&once('fxp'+g.gid+'-'+ph.id))fxPlay(ph.c,ph.a!==view);
+ if(ph.k==='rev'&&g.res&&ph.c&&once('fxa'+g.gid+'-'+ph.id)){
+  const bars=document.querySelectorAll('.pl'),top=bars[0],bot=bars[bars.length-1];
+  const aEl=ph.a===view?bot:top,dEl=ph.a===view?top:bot;
+  const taker=g.res.ok?ph.a:1-ph.a;
+  fxAttack(ph.c.e,aEl,dEl,g.res.ok,mode!=='local'&&me!==null&&taker===me);
+ }}
+
 /* ---------- views ---------- */
+const hpShown={};
 const seenA=new Set();const once=k=>{if(seenA.has(k))return false;if(seenA.size>800)seenA.clear();seenA.add(k);return true};
 let flash='';
 function alertLine(t){flash=t}
@@ -514,7 +596,8 @@ function plBar(p,me){
  const turn=g.st==='play'&&g.ph.k==='pick'&&g.ph.a===p;
  const d=g.res&&g.ph.k==='rev'?g.res.dd[p]:0;
  const fx=d&&once('hp'+g.gid+g.ph.id+'-'+p)?(d<0?' hit':' heal'):'';
- return `<div class="pl${turn?' turn':''}${fx}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=15?' low':''}"><i style="width:${g.hp[p]/HP*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
+ const hk=g.gid+'-'+p,from=hpShown[hk]??g.hp[p];hpShown[hk]=g.hp[p];
+ return `<div class="pl${turn?' turn':''}${fx}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=15?' low':''}" data-from="${from}" data-to="${g.hp[p]}"><b style="width:${from/HP*100}%"></b><i style="width:${from/HP*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
 function card(c,i,can,own){const q=getQ(c.q),E=EFF[c.e],nw=once('hc'+(g&&g.gid)+own+c.q+c.e);return `<button class="hc${nw?' new':''}" style="--i:${i}" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${esc(q?.sub)}</span><span class="p">${esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
 function optsHtml(q,o){return `<div class="opts${o.fade?' new':''}">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key'+(o.anim?' new':'');if(o.bad===i)cl+=' bad'+(o.anim?' new':'');if(o.mine===i)cl+=' mine';return `<button class="opt${cl}" data-ans="${i}" ${o.can?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
 function vStage(me){
@@ -589,6 +672,7 @@ function render(){
  if(keep&&$('#'+keep)&&(keep==='nick'||keep==='code'||keep==='ccode')){const el=$('#'+keep);el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}
  if(mode==='home')homeStatus();
  clock();
+ try{fxCheck()}catch(e){console.error(e)}
 }
 function clock(){
  const nl=$('#nl');if(nl&&O){const ls=O.gr.lastSeen?O.gr.lastSeen():0,on=O.gr.connected?O.gr.connected():true;nl.textContent=(on?'連線正常':'重新連線中…')+(ls?`・對手 ${Math.max(0,Math.round((Date.now()-ls)/1000))} 秒前有回應`:'')}
