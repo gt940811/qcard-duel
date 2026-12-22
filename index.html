@@ -103,6 +103,34 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .plist{display:grid;gap:8px;margin:12px 0}
 .plist div{background:var(--felt);border-radius:12px;padding:10px 14px}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.fan{height:230px}.cols{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.hand{grid-template-columns:repeat(2,minmax(0,1fr))}.hc{min-height:120px}}
+/* motion */
+@keyframes dealIn{from{opacity:0;transform:translateY(46px) rotate(-8deg) scale(.88)}to{opacity:1;transform:none}}
+@keyframes flyIn{0%{opacity:0;transform:translateY(140px) scale(.55) rotate(10deg)}60%{opacity:1;transform:translateY(-8px) scale(1.06) rotate(-2deg)}100%{transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+@keyframes hitFlash{0%{box-shadow:inset 0 0 0 3px var(--acc),0 0 18px rgba(255,106,74,.55)}100%{box-shadow:none}}
+@keyframes healGlow{0%{box-shadow:inset 0 0 0 3px var(--ok),0 0 18px rgba(134,214,191,.5)}100%{box-shadow:none}}
+@keyframes pulseOk{0%,100%{transform:none}50%{transform:scale(1.025);box-shadow:inset 0 0 0 2px var(--ok),0 0 16px rgba(134,214,191,.45)}}
+@keyframes pop{0%{opacity:0;transform:scale(.5)}70%{opacity:1;transform:scale(1.08)}100%{transform:none}}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes blink{from{opacity:1}to{opacity:.35}}
+@keyframes stamp{0%{opacity:0;transform:scale(2.2) rotate(-8deg)}60%{opacity:1;transform:scale(.94) rotate(-2deg)}100%{transform:rotate(-2deg)}}
+.fan{animation:bob 5s ease-in-out infinite}
+.hc.new{animation:dealIn .5s cubic-bezier(.2,.8,.3,1.2) both;animation-delay:calc(var(--i,0)*80ms)}
+.hand.go .hc:not(:disabled){animation:breathe 1.8s ease-in-out infinite}
+.hand.go .hc.new:not(:disabled){animation:dealIn .5s cubic-bezier(.2,.8,.3,1.2) both,breathe 1.8s .7s ease-in-out infinite;animation-delay:calc(var(--i,0)*80ms),.7s}
+.played.new{animation:flyIn .6s ease-out both}
+.qs.new,.opts.new{animation:fadeUp .4s .3s both}
+.pl.hit{animation:shake .5s,hitFlash .9s}
+.pl.heal{animation:healGlow 1s}
+.opt.key.new{animation:pulseOk .7s 2}
+.opt.bad.new{animation:shake .5s}
+.res.new{animation:pop .5s cubic-bezier(.2,.8,.3,1.3) both}
+.say.new{animation:fadeUp .35s both}
+.over h2.new{display:inline-block;animation:stamp .7s cubic-bezier(.2,.8,.3,1.2) both}
+.tbar.hot i{animation:blink .5s infinite alternate}
+.rv{animation:fadeUp .4s both}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -394,7 +422,7 @@ function dec(t){
   if(o.r2!==undefined){const r2=rec(o.r2);if(!r2)return null;out.n2=String(o.n2||'同學').slice(0,16);out.r2=r2}
   return out}catch(e){return null}}
 const packCards=cs=>cs.map(c=>{const [s,i]=c.q.split(':').map(Number);return [s,i,EK.indexOf(c.e)]});
-function chalStart(role,cards,opp){C={role,cards,rec:[],chs:[],i:0,k:'ans',t0:Date.now(),used:0,opp};mode='chal';render()}
+function chalStart(role,cards,opp){C={role,cards,rec:[],chs:[],i:0,k:'ans',t0:Date.now(),t0s:Date.now(),used:0,opp};mode='chal';render()}
 function chalAns(ch){
  if(!C||C.k!=='ans')return;
  const c=C.cards[C.i],q=getQ(c.q),dur=c.e==='quick'?T_QUICK:T_ANS;
@@ -418,7 +446,7 @@ const sec=ds=>ds>=999?'沒作答':(ds/10).toFixed(1)+' 秒';
 function vDuel(names,ra,rb,cards,me){
  const D=duel(ra,rb,cards),w=D.win;
  const t=w===-1?'平手':me==null?`${names[w]} 獲勝`:(w===me?'你贏了':'你輸了');
- return `<div class="over panel"><h2>${esc(t)}</h2><p>${esc(names[0])} ${D.hp[0]} 血・答對 ${D.cor[0]}/${cards.length}　｜　${esc(names[1])} ${D.hp[1]} 血・答對 ${D.cor[1]}/${cards.length}</p>
+ return `<div class="over panel"><h2${once('dv'+names.join()+cards.length+(ra.length+rb.length))?' class="new"':''}>${esc(t)}</h2><p>${esc(names[0])} ${D.hp[0]} 血・答對 ${D.cor[0]}/${cards.length}　｜　${esc(names[1])} ${D.hp[1]} 血・答對 ${D.cor[1]}/${cards.length}</p>
  <p class="note">每張卡比兩人：一個對一個錯，答錯的人吃卡牌傷害；都答對，比較慢的人被反擊；都答錯不扣血。</p></div>
  <div class="rev">${D.rows.map((r,i)=>{const q=getQ(r.c.q);const who=p=>`${esc(names[p])} ${r.x[p][0]?'答對':'答錯'}・${sec(r.x[p][1])}${r.dd[p]?`・${r.dd[p]>0?'+':''}${r.dd[p]} 血`:''}`;return `<div class="rv"><div class="w">第 ${i+1} 張・${EFF[r.c.e].n}・${esc(q.sub)}</div><div class="w">${who(0)}　｜　${who(1)}</div></div>`}).join('')}</div>`}
 function vReview(cards,chs){
@@ -433,13 +461,15 @@ function vChal(){
   if(C.role==='make'){const n=C.rec.filter(x=>x[0]).length;return `<div class="top"><h3>${esc(title)}</h3>${quit}</div><div class="over panel"><h2>答對 ${n}/${C.cards.length}</h2><p class="note">把挑戰碼傳給同學，他打同一副牌後會拿到回傳碼，貼回首頁的挑戰碼欄就能看誰贏。</p></div>${codeBox('你的挑戰碼',enc({v:1,n:me,c:packCards(C.cards),r:C.rec}),'整串複製起來傳給同學，從 QC1. 開始。')}${vReview(C.cards,C.chs)}`}
   return `<div class="top"><h3>${esc(title)}</h3>${quit}</div>${vDuel([C.opp.n,me],C.opp.r,C.rec,C.cards,1)}${codeBox('回傳碼',enc({v:1,n:C.opp.n,c:packCards(C.cards),r:C.opp.r,n2:me,r2:C.rec}),`傳回給 ${esc(C.opp.n)}，他貼上就看得到這局結果。`)}${vReview(C.cards,C.chs)}`}
  const c=C.cards[C.i],q=getQ(c.q),E=EFF[c.e];
- const head=`<div class="played">${ic(c.e)}${E.n}<small>${esc(q.sub)}・${E.d}</small></div><p class="qs">${esc(q.s)}</p>`;
+ const cf=C.k==='ans'&&once('cpl'+C.t0s+'-'+C.i),cn=cf?' new':'';
+ const head=`<div class="played${cn}">${ic(c.e)}${E.n}<small>${esc(q.sub)}・${E.d}</small></div><p class="qs${cn}">${esc(q.s)}</p>`;
  let body;
- if(C.k==='ans')body=head+optsHtml(q,{can:true,mine:-1});
- else{const ch=C.chs[C.i],ok=ch>=0&&q.k.includes(ch);body=head+optsHtml(q,{key:true,bad:ok?-1:ch,can:false})+`<p class="res ${ok?'ok':'bad'}">${ok?'答對':ch<0?'超時':'答錯'}</p><p class="hint">正解：${esc(q.h)}</p>`}
+ if(C.k==='ans')body=head+optsHtml(q,{can:true,mine:-1,fade:cf});
+ else{const ch=C.chs[C.i],ok=ch>=0&&q.k.includes(ch),ra=once('crv'+C.t0s+'-'+C.i);body=head+optsHtml(q,{key:true,bad:ok?-1:ch,can:false,anim:ra})+`<p class="res ${ok?'ok':'bad'}${ra?' new':''}">${ok?'答對':ch<0?'超時':'答錯'}</p><p class="hint">正解：${esc(q.h)}</p>`}
  return `<div class="top"><h3>${esc(title)}</h3>${quit}</div><div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div><span class="note">第 ${C.i+1}/${C.cards.length} 張</span></div><div class="stage">${body}</div><p class="note" style="margin-top:10px">${C.role==='make'?'打完會拿到挑戰碼。同學會打同一副牌，每張卡比誰答對、誰比較快。':'對手的作答結果打完才揭曉。'}</p>`}
 
 /* ---------- views ---------- */
+const seenA=new Set();const once=k=>{if(seenA.has(k))return false;if(seenA.size>800)seenA.clear();seenA.add(k);return true};
 let flash='';
 function alertLine(t){flash=t}
 function subChips(){return DATA.map(S=>{const n=S.q.filter(q=>cfg.old||!q.old).length;return `<button class="chip" data-sub="${esc(S.id)}" aria-pressed="${cfg.subs.includes(S.id)}">${esc(S.name)} ${n}</button>`}).join('')}
@@ -483,26 +513,30 @@ function vHome(){
 function plBar(p,me){
  const turn=g.st==='play'&&g.ph.k==='pick'&&g.ph.a===p;
  const d=g.res&&g.ph.k==='rev'?g.res.dd[p]:0;
- return `<div class="pl${turn?' turn':''}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=15?' low':''}"><i style="width:${g.hp[p]/HP*100}%"></i></div><span class="num pop">${g.hp[p]}${d?`<em class="${d<0?'m':'p'}" data-k="${g.ph.id}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
-function card(c,i,can){const q=getQ(c.q),E=EFF[c.e];return `<button class="hc" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${esc(q?.sub)}</span><span class="p">${esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
-function optsHtml(q,o){return `<div class="opts">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key';if(o.bad===i)cl+=' bad';if(o.mine===i)cl+=' mine';return `<button class="opt${cl}" data-ans="${i}" ${o.can?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
+ const fx=d&&once('hp'+g.gid+g.ph.id+'-'+p)?(d<0?' hit':' heal'):'';
+ return `<div class="pl${turn?' turn':''}${fx}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=15?' low':''}"><i style="width:${g.hp[p]/HP*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
+function card(c,i,can,own){const q=getQ(c.q),E=EFF[c.e],nw=once('hc'+(g&&g.gid)+own+c.q+c.e);return `<button class="hc${nw?' new':''}" style="--i:${i}" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${esc(q?.sub)}</span><span class="p">${esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
+function optsHtml(q,o){return `<div class="opts${o.fade?' new':''}">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key'+(o.anim?' new':'');if(o.bad===i)cl+=' bad'+(o.anim?' new':'');if(o.mine===i)cl+=' mine';return `<button class="opt${cl}" data-ans="${i}" ${o.can?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
 function vStage(me){
  const ph=g.ph,a=ph.a,d=1-a,N=g.names,local=mode==='local';
  const spec=me===null;
  if(ph.k==='pick'){
-  if(local)return `<p class="say">${esc(N[a])} 出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
-  if(!spec&&a===me)return `<p class="say">輪到你出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
-  return `<p class="say">${esc(N[a])} 正在選牌…</p><p class="hint">等一下你要回答他丟過來的題目。</p>`}
+  const sn=once('say'+g.gid+'-'+ph.id)?' new':'';
+  if(local)return `<p class="say${sn}">${esc(N[a])} 出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
+  if(!spec&&a===me)return `<p class="say${sn}">輪到你出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
+  return `<p class="say${sn}">${esc(N[a])} 正在選牌…</p><p class="hint">等一下你要回答他丟過來的題目。</p>`}
  const c=ph.c,q=getQ(c.q),E=EFF[c.e];
- const head=`<div class="played">${ic(c.e)}${E.n}<small>${esc(q.sub)}・${esc(N[a])} 出給 ${esc(N[d])}</small></div><p class="qs">${esc(q.s)}</p>`;
+ const fly=once('pl'+g.gid+'-'+ph.id+'-'+c.q)&&ph.k==='ans',nw=fly?' new':'';
+ const head=`<div class="played${nw}">${ic(c.e)}${E.n}<small>${esc(q.sub)}・${esc(N[a])} 出給 ${esc(N[d])}</small></div><p class="qs${nw}">${esc(q.s)}</p>`;
  if(ph.k==='ans'){
   const iAns=local||(!spec&&me===d);
-  if(iAns){const sent=pending&&pending.ph===ph.id;return head+(local?`<p class="hint">${esc(N[d])} 作答，${esc(N[a])} 先別偷看</p>`:'')+optsHtml(q,{can:!sent,mine:sent?pending.v:-1})+(sent?'<p class="hint">已送出，等結果…</p>':'')}
-  return head+optsHtml(q,{key:true,can:false})+`<p class="hint">綠框是正解。等 ${esc(N[d])} 作答…</p>`}
+  if(iAns){const sent=pending&&pending.ph===ph.id;return head+(local?`<p class="hint">${esc(N[d])} 作答，${esc(N[a])} 先別偷看</p>`:'')+optsHtml(q,{can:!sent,mine:sent?pending.v:-1,fade:fly})+(sent?'<p class="hint">已送出，等結果…</p>':'')}
+  return head+optsHtml(q,{key:true,can:false,fade:fly})+`<p class="hint">綠框是正解。等 ${esc(N[d])} 作答…</p>`}
  if(ph.k==='rev'){
   const r=g.res,ok=r.ok;
   const msg=ok?`${N[d]} 答對了，反擊 ${N[a]} ${-r.dd[a]} 血`:(r.ch<0?`${N[d]} 超時，扣 ${-r.dd[d]} 血`:`${N[d]} 答錯，扣 ${-r.dd[d]} 血`)+(r.dd[a]>0?`，${N[a]} 回 ${r.dd[a]} 血`:'');
-  return head+optsHtml(q,{key:true,bad:ok?-1:r.ch,can:false})+`<p class="res ${ok?'ok':'bad'}">${esc(msg)}</p><p class="hint">正解：${esc(q.h)}</p>`}
+  const ra=once('rv'+g.gid+'-'+ph.id);
+  return head+optsHtml(q,{key:true,bad:ok?-1:r.ch,can:false,anim:ra})+`<p class="res ${ok?'ok':'bad'}${ra?' new':''}">${esc(msg)}</p><p class="hint">正解：${esc(q.h)}</p>`}
  return ''}
 function vBattle(){
  const me=meIdx(),view=me===null?0:me,opp=1-view;
@@ -518,13 +552,13 @@ function vBattle(){
  <div class="stage">${vStage(me)}</div>
  ${mode==='online'?'<p class="note" id="nl" style="margin:8px 0 0"></p>':''}
  <div style="margin-top:12px">${plBar(view,me!==null&&!local)}</div>
- ${me===null&&!local?'':`<p class="note" style="margin:10px 0 0">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand">${hand.map((c,i)=>card(c,i,canPick)).join('')}</div>`}`}
+ ${me===null&&!local?'':`<p class="note" style="margin:10px 0 0">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}
 function vOver(){
  const me=meIdx(),N=g.names,w=g.win;
  let t;if(w===-1)t='平手';else if(mode==='local')t=`${N[w]} 獲勝`;else if(me===null)t=`${N[w]} 獲勝`;else t=w===me?'你贏了':'你輸了';
  const canRe=owner()&&!(O&&O.gone);
  return `<div class="top"><h3>本局結束</h3><button class="btn sm" id="quit">回首頁</button></div>
- <div class="over panel"><h2>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
+ <div class="over panel"><h2${once('ov'+g.gid)?' class="new"':''}>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
  <div class="row">${canRe?'<button class="btn main" id="again">再來一局</button>':(mode==='online'?'<span class="note">等房主開新局…</span>':'')}</div></div>
  <h2 style="font-size:22px;margin-top:8px">這局的題目</h2>
  <div class="rev">${g.hist.map(h=>{const q=getQ(h.q);if(!q)return '';return `<div class="rv"><div class="w">${esc(q.sub)}・${esc(N[h.d])} ${h.ok?'答對':(h.ch<0?'超時':'答錯，選了 '+L[h.ch])}${q.old?'<span class="tag">非今年老師</span>':''}</div><div>${esc(q.s)}</div><div style="margin-top:4px"><b>正解 ${q.k.map(i=>L[i]).join('、')}：</b>${esc(q.k.map(i=>q.o[i]).join('；'))}</div><details><summary>詳解</summary>${esc(q.e)}</details></div>`}).join('')||'<p class="note">這局沒有作答紀錄。</p>'}</div>`}
