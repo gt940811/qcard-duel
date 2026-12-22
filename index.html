@@ -150,11 +150,21 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @keyframes quake{0%,100%{transform:none}15%{transform:translate(-10px,6px)}30%{transform:translate(9px,-7px)}45%{transform:translate(-7px,-4px)}60%{transform:translate(6px,5px)}80%{transform:translate(-3px,2px)}}
 .quake{animation:quake .55s}
 .hp b{position:absolute;inset:0 auto 0 0;background:var(--acc);opacity:.75;border-radius:99px}
-.pop em{font-size:24px;top:-30px;animation:up 1.6s .45s both}
-.pl.hit{animation:shake .5s .45s,hitFlash 1s .45s}
+.pop em{font-size:20px;top:-26px;animation:up 1.6s .6s both}
+.pl.hit{animation:shake .6s .45s,hitFlash 1.2s .45s}
 .pl.heal{animation:healGlow 1s .45s}
 .played.new{animation-delay:.8s}
 .qs.new,.opts.new{animation-delay:1s}
+#fx .big{left:0;top:0;font:900 84px/1 "Noto Serif TC",serif;color:var(--acc);text-shadow:0 0 24px rgba(255,106,74,.7),0 4px 0 #2a0c12;white-space:nowrap;transform-origin:50% 50%}
+#fx .big.ok{color:var(--ok);text-shadow:0 0 24px rgba(134,214,191,.7),0 4px 0 #2a0c12}
+#fx .slb{height:14px;width:160vmax;margin:-7px 0 0 -80vmax;background:linear-gradient(90deg,transparent,#fff 30%,var(--ink) 50%,#fff 70%,transparent);border-radius:14px;box-shadow:0 0 30px #fff,0 0 60px var(--acc)}
+#fx .ray{height:5px;width:180px;margin-top:-2px;background:var(--ink);transform-origin:0 50%;border-radius:5px;box-shadow:0 0 12px var(--ink)}
+#fx .tint{inset:0;background:rgba(255,40,30,.28)}
+#fx svg.bolt{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#fx .hammer{width:200px;height:200px;margin:-100px 0 0 -100px;color:var(--ink);filter:drop-shadow(0 0 20px rgba(244,237,225,.8))}
+#fx .hammer svg{width:100%;height:100%;stroke-width:1.4}
+#fx .shield{width:150px;height:150px;margin:-75px 0 0 -75px;color:var(--ok);filter:drop-shadow(0 0 24px rgba(134,214,191,.9))}
+#fx .shield svg{width:100%;height:100%;stroke-width:1.4}
 @media(prefers-reduced-motion:reduce){#fx{display:none}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -509,23 +519,39 @@ function ring(x,y,ok,big){const r=fxEl('ring'+(ok?' ok':''),'',x,y);fxAnim(r,[{t
 function slash(x,y,deg,delay){const s=fxEl('sl','',x,y);fxAnim(s,[{transform:`rotate(${deg}deg) scaleX(0)`,opacity:1},{transform:`rotate(${deg}deg) scaleX(1.15)`,opacity:1,offset:.45},{transform:`rotate(${deg}deg) scaleX(1.2)`,opacity:0}],{duration:420,delay,easing:'ease-out'})}
 function quake(){const a=$('#app');a.classList.remove('quake');void a.offsetWidth;a.classList.add('quake');setTimeout(()=>a.classList.remove('quake'),600)}
 function fly(icon,cls,A,B,dur,delay,scaleTo){const p=fxEl('pj '+cls,ic(icon),A.x,A.y);fxAnim(p,[{transform:'translate(0,0) scale(.5)',opacity:0},{opacity:1,offset:.15},{transform:`translate(${B.x-A.x}px,${B.y-A.y}px) scale(${scaleTo||1.3})`,opacity:1}],{duration:dur,delay:delay||0,easing:'cubic-bezier(.55,0,.95,.55)'})}
-function fxAttack(e,aEl,dEl,ok,iTake){
+function quakeHard(n){const a=$('#app'),f=$('#fx');if(!a.animate)return quake();const k=[];for(let i=0;i<9;i++){const m=n*(1-i/9);k.push({transform:`translate(${(Math.random()*2-1)*m}px,${(Math.random()*2-1)*m}px) rotate(${(Math.random()*2-1)*m/12}deg)`})}k.push({transform:'none'});a.animate(k,{duration:600,easing:'ease-out'})}
+function bigNum(txt,ok,x,y){const vw=window.innerWidth;const d=fxEl('big'+(ok?' ok':''),'',0,0);d.textContent=txt;
+ const w=d.offsetWidth||160,h=d.offsetHeight||84;const cx=Math.min(Math.max(x,w/2+10),vw-w/2-10);d.style.left=(cx-w/2)+'px';d.style.top=(y-h/2)+'px';
+ fxAnim(d,[{transform:'scale(.2)',opacity:0},{transform:'scale(1.6)',opacity:1,offset:.18},{transform:'scale(1)',opacity:1,offset:.35},{transform:'translateY(-10px) scale(1)',opacity:1,offset:.75},{transform:'translateY(-60px) scale(.9)',opacity:0}],{duration:1500,easing:'ease-out'})}
+function fxFlash(op,dur,cls){const f=fxEl(cls||'flash');fxAnim(f,[{opacity:op},{opacity:0}],{duration:dur||300})}
+function rays(x,y,n){for(let i=0;i<n;i++){const r=fxEl('ray','',x,y);const deg=i*(360/n)+Math.random()*20;fxAnim(r,[{transform:`rotate(${deg}deg) scaleX(0)`,opacity:1},{transform:`rotate(${deg}deg) scaleX(1)`,opacity:1,offset:.4},{transform:`rotate(${deg}deg) scaleX(1.1)`,opacity:0}],{duration:600,easing:'ease-out'})}}
+function bigSlash(x,y,deg,delay){const s=fxEl('slb','',x,y);fxAnim(s,[{transform:`rotate(${deg}deg) scaleX(0)`,opacity:1},{transform:`rotate(${deg}deg) scaleX(1)`,opacity:1,offset:.35},{transform:`rotate(${deg}deg) scaleX(1) scaleY(.3)`,opacity:0}],{duration:520,delay,easing:'cubic-bezier(.2,.9,.3,1)'})}
+function bolt(x,y){const W=window.innerWidth;let pts=[[x+(Math.random()-.5)*120,-20]];const n=7;for(let i=1;i<n;i++){pts.push([x+(Math.random()-.5)*110,(y/n)*i])}pts.push([x,y]);
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('class','bolt');svg.setAttribute('viewBox',`0 0 ${W} ${window.innerHeight}`);
+ const mk=(w,c,o)=>{const pl=document.createElementNS(ns,'polyline');pl.setAttribute('points',pts.map(p=>p.join(',')).join(' '));pl.setAttribute('fill','none');pl.setAttribute('stroke',c);pl.setAttribute('stroke-width',w);pl.setAttribute('stroke-linejoin','round');pl.setAttribute('opacity',o);svg.appendChild(pl)};
+ mk(18,'rgba(244,237,225,.35)',1);mk(6,'#fff',1);
+ const d=document.createElement('div');d.style.cssText='position:absolute;inset:0';d.appendChild(svg);$('#fx').appendChild(d);
+ fxAnim(d,[{opacity:1},{opacity:0,offset:.15},{opacity:1,offset:.3},{opacity:0,offset:.45},{opacity:1,offset:.6},{opacity:0}],{duration:650})}
+function fxAttack(e,aEl,dEl,ok,iTake,dA,dD){
  if(!aEl||!dEl)return;
- const A=mid(aEl),D=mid(dEl),T=430;
- if(e==='heavy'){const h=fxEl('pj','',D.x,D.y);h.innerHTML=ic('heavy');fxAnim(h,[{transform:'translateY(-220px) rotate(-60deg) scale(1.6)',opacity:0},{opacity:1,offset:.2},{transform:'translateY(0) rotate(15deg) scale(1.6)',opacity:1,offset:.85},{transform:'translateY(0) rotate(5deg) scale(1.5)',opacity:0}],{duration:T+250,easing:'cubic-bezier(.6,0,1,.6)'})}
- else fly(e,'',A,D,T,0,e==='quick'?1.6:1.3);
+ const A=mid(aEl),D=mid(dEl),T=e==='heavy'?560:430,H=window.innerHeight,numY=Math.min(Math.max(D.y,140),H-140);
+ // wind-up: the weapon travels from the attacker to the target
+ if(e==='heavy'){const h=fxEl('hammer',ic('heavy'),D.x,D.y);fxAnim(h,[{transform:'translateY(-70vh) rotate(-80deg) scale(.6)',opacity:0},{opacity:1,offset:.15},{transform:'translateY(-30px) rotate(-20deg) scale(1.1)',opacity:1,offset:.8},{transform:'translateY(0) rotate(12deg) scale(1)',opacity:1,offset:.9},{transform:'translateY(0) rotate(8deg) scale(1.1)',opacity:0}],{duration:T+300,easing:'cubic-bezier(.7,0,1,.5)'})}
+ else if(e==='quick'){fxFlash(.15,200)}
+ else fly(e,'',A,D,T,0,e==='drain'?1.8:1.6);
  setTimeout(()=>{
-  if(ok){ // blocked: shield pops, a spark flies back at the attacker
-   const sh=fxEl('pj ok',ic('shield'),D.x,D.y);fxAnim(sh,[{transform:'scale(.3)',opacity:0},{transform:'scale(1.5)',opacity:1,offset:.35},{transform:'scale(1.3)',opacity:1,offset:.7},{transform:'scale(1.8)',opacity:0}],{duration:700});
-   ring(D.x,D.y,true);
-   fly('quick','sm red',D,A,320,180,1.2);setTimeout(()=>ring(A.x,A.y,false),500);
+  if(ok){ // blocked: big shield, the hit bounces back on the attacker
+   const sh=fxEl('shield',ic('shield'),D.x,D.y);fxAnim(sh,[{transform:'scale(.2)',opacity:0},{transform:'scale(1.25)',opacity:1,offset:.3},{transform:'scale(1)',opacity:1,offset:.6},{transform:'scale(1.6)',opacity:0}],{duration:900});
+   ring(D.x,D.y,true,true);rays(D.x,D.y,8);fxFlash(.18,250);
+   fly('quick','red',D,A,340,220,1.6);
+   setTimeout(()=>{ring(A.x,A.y,false,true);quakeHard(10);if(dA)bigNum(String(dA),false,A.x,Math.min(Math.max(A.y,140),H-140))},560);
    return}
-  ring(D.x,D.y,false,e==='heavy');
-  if(e==='atk'){slash(D.x,D.y,-35,0);slash(D.x,D.y,35,110)}
-  else if(e==='heavy'){quake();slash(D.x,D.y,-10,0)}
-  else if(e==='quick'){const b=fxEl('pj','',D.x,D.y);b.innerHTML=ic('quick');fxAnim(b,[{transform:'scale(2)',opacity:1},{opacity:0,offset:.2},{opacity:1,offset:.4},{opacity:0,offset:.6},{transform:'scale(2.4)',opacity:1,offset:.8},{transform:'scale(2.6)',opacity:0}],{duration:520});const f=fxEl('flash');fxAnim(f,[{opacity:.35},{opacity:0}],{duration:260})}
-  else if(e==='drain'){for(let i=0;i<6;i++){const jit={x:D.x+(Math.random()-.5)*80,y:D.y+(Math.random()-.5)*30};fly('drain','sm red',jit,A,520,i*70,.8)}setTimeout(()=>ring(A.x,A.y,true),900)}
-  if(iTake){const v=fxEl('vig');fxAnim(v,[{opacity:0},{opacity:1,offset:.2},{opacity:0}],{duration:800})}
+  if(e==='atk'){bigSlash(D.x,D.y,-28,0);bigSlash(D.x,D.y,28,120);ring(D.x,D.y,false,true);fxFlash(.35,220);quakeHard(16);rays(D.x,D.y,6)}
+  else if(e==='heavy'){fxFlash(.6,320);quakeHard(30);ring(D.x,D.y,false,true);setTimeout(()=>ring(D.x,D.y,false,true),120);setTimeout(()=>ring(D.x,D.y,false,true),240);rays(D.x,D.y,12);fxFlash(1,700,'tint')}
+  else if(e==='quick'){bolt(D.x,D.y);setTimeout(()=>bolt(D.x+30,D.y),180);fxFlash(.55,180);setTimeout(()=>fxFlash(.45,180),200);quakeHard(18);ring(D.x,D.y,false,true);rays(D.x,D.y,8)}
+  else if(e==='drain'){ring(D.x,D.y,false,true);quakeHard(14);fxFlash(1,900,'tint');for(let i=0;i<14;i++){const jit={x:D.x+(Math.random()-.5)*160,y:D.y+(Math.random()-.5)*60};fly('drain','sm red',jit,A,600,120+i*45,.9)}setTimeout(()=>{ring(A.x,A.y,true,true);if(dA)bigNum('+'+dA,true,A.x,Math.min(Math.max(A.y,140),H-140))},1000)}
+  if(dD)bigNum(String(dD),false,D.x,numY);
+  if(iTake){const v=fxEl('vig');fxAnim(v,[{opacity:0},{opacity:1,offset:.15},{opacity:.6,offset:.5},{opacity:0}],{duration:1200})}
  },T);
 }
 function hpAnim(){
@@ -546,7 +572,7 @@ function fxCheck(){
   const bars=document.querySelectorAll('.pl'),top=bars[0],bot=bars[bars.length-1];
   const aEl=ph.a===view?bot:top,dEl=ph.a===view?top:bot;
   const taker=g.res.ok?ph.a:1-ph.a;
-  fxAttack(ph.c.e,aEl,dEl,g.res.ok,mode!=='local'&&me!==null&&taker===me);
+  fxAttack(ph.c.e,aEl,dEl,g.res.ok,mode!=='local'&&me!==null&&taker===me,g.res.dd[ph.a],g.res.dd[1-ph.a]);
  }}
 
 /* ---------- views ---------- */
@@ -654,7 +680,7 @@ function vWait(){
  <div class="panel">${code?`<p class="note">${host?'把房間碼告訴同學，他在首頁輸入就能加入':'房間碼'}</p><div class="room">${esc(code)}</div>`:''}
  <div class="plist"><div>${host?esc(nick())+'（你，房主）':esc(opp||'房主')+'（房主）'}</div><div>${host?(opp?esc(opp):'等對手進來…'):esc(nick())+'（你）'}</div></div>
  ${subs?`<p class="note">出題範圍：${esc(subs)}${g.old?'，含非今年老師':''}</p>`:''}
- ${host?`<button class="btn main" id="start" ${g.gp?'':'disabled'}>開始對戰</button>`:(g?(g.gp&&g.gp===O.me?'<p>等房主按開始…</p>':(g.gp?'<p>房間已有兩人，你會在旁邊觀戰。</p>':'<p>進房中…</p>')):'<p>找房主中…如果一直沒反應，房間碼可能打錯了。</p>')}
+ ${host?(g.gp?'<p class="say">對手到了，<span id="cd">3</span> 秒後開始</p>':'<p>等對手進來…</p>'):(g?(g.gp&&g.gp===O.me?'<p class="say">配對成功，<span id="cd">3</span> 秒後開始</p>':(g.gp?'<p>房間已有兩人，你會在旁邊觀戰。</p>':'<p>進房中…</p>')):'<p>找房主中…如果一直沒反應，房間碼可能打錯了。</p>')}
  <p class="note">${ps.length} 人在房間裡</p><p class="note" id="nl"></p></div>`}
 
 let lastHtml='';
@@ -720,6 +746,12 @@ document.addEventListener('click',e=>{
 setInterval(()=>{
  const now=Date.now();
  chalTick(now);
+ if(mode==='online'&&O&&g&&g.st==='wait'){
+  const ready=O.role==='host'?!!g.gp:(g.gp&&g.gp===O.me);
+  if(ready){if(!O.startAt)O.startAt=now+3000}else O.startAt=0;
+  const cd=$('#cd');if(cd&&O.startAt)cd.textContent=Math.max(1,Math.ceil((O.startAt-now)/1000));
+  if(O.role==='host'&&O.startAt&&now>=O.startAt){O.startAt=0;newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}
+ }
  if(mode==='home'&&net==='mqtt'&&now%2000<200)homeStatus();
  if(g&&owner()){let ch=false;ch=eTick(now)||ch;ch=botTick(now)||ch;if(ch)changed()}
  clock();
