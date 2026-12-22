@@ -259,11 +259,13 @@ function multi(cs){
   subscribe(f){m.subs.add(f);cs.forEach(c=>{if(c.connected)try{c.subscribe(f)}catch(e){}})},
   unsubscribe(f){m.subs.delete(f);cs.forEach(c=>{if(c.connected)try{c.unsubscribe(f)}catch(e){}})},
   subs:new Set()};
- cs.forEach(c=>{
-  c.on('connect',()=>{m.subs.forEach(f=>{try{c.subscribe(f)}catch(e){}});emit('connect')});
-  c.on('close',()=>emit('close'));
+ m.state=cs.map(()=>'連線中');
+ cs.forEach((c,i)=>{
+  c.on('connect',()=>{m.state[i]='OK';m.subs.forEach(f=>{try{c.subscribe(f)}catch(e){}});emit('connect')});
+  c.on('close',()=>{if(m.state[i]==='OK'||m.state[i]==='連線中')m.state[i]='斷線';emit('close')});
+  c.on('offline',()=>{m.state[i]='離線'});
   c.on('message',(t,b)=>emit('message',t,b));
-  c.on('error',()=>{});
+  c.on('error',e=>{m.state[i]='錯誤 '+String(e&&e.message||e).slice(0,60)});
  });
  return m}
 function mqttNet(client,myId){
@@ -453,6 +455,7 @@ function homeStatus(){const el=$('#rs');if(!el)return;
  else if(!up)t='重新連線中…';
  else if(seeking)t=`配對中，現在有 ${viewers.filter(p=>typeof p.presence?.seek==='number').length} 人在等…`;
  else t=`現在有 ${viewers.length} 人開著這個網頁。`;
+ if(net==='mqtt'&&mq){const st=mq.client.state||[];t+=`（伺服器 ${st.filter(x=>x==='OK').length}/${st.length}：${BROKERS.map((u,i)=>u.split('/')[2].split('.')[1]+' '+(st[i]||'')).join('、')}）`}
  el.textContent=t}
 function vHome(){
  const n=poolCount();
@@ -598,6 +601,7 @@ document.addEventListener('click',e=>{
 setInterval(()=>{
  const now=Date.now();
  chalTick(now);
+ if(mode==='home'&&net==='mqtt'&&now%2000<200)homeStatus();
  if(g&&owner()){let ch=false;ch=eTick(now)||ch;ch=botTick(now)||ch;if(ch)changed()}
  clock();
 },200);
