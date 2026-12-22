@@ -453,10 +453,10 @@ function homeStatus(){const el=$('#rs');if(!el)return;
  if(roomState==='wait')t='連線準備中…';
  else if(roomState==='no')t=net==='claude'?'這個畫面連不上線上對戰：要登入 Claude，並由網頁擁有者在分享選單邀請你。改用挑戰碼、對電腦或同機雙人一樣能玩。':'連不上線上對戰的伺服器，稍後重新整理再試，或改用挑戰碼。';
  else if(!up)t='重新連線中…';
- else if(seeking)t=`配對中，現在有 ${viewers.filter(p=>typeof p.presence?.seek==='number').length} 人在等…`;
- else t=`現在有 ${viewers.length} 人開著這個網頁。`;
- if(net==='mqtt'&&mq){const st=mq.client.state||[];t+=`（伺服器 ${st.filter(x=>x==='OK').length}/${st.length}：${BROKERS.map((u,i)=>u.split('/')[2].split('.')[1]+' '+(st[i]||'')).join('、')}）`}
- el.textContent=t}
+ else if(seeking)t=`配對中…${viewers.length} 人在線`;
+ else t=`${viewers.length} 人在線`;
+ el.textContent=t;
+ const sv=$('#srv');if(sv&&net==='mqtt'&&mq){const st=mq.client.state||[];sv.textContent=`伺服器 ${st.filter(x=>x==='OK').length}/${st.length}：${BROKERS.map((u,i)=>u.split('/')[2].split('.')[1]+' '+(st[i]||'')).join('、')}`}}
 function vHome(){
  const n=poolCount();
  return `<section class="hero"><div><h1>題卡對決</h1><p>把期末考古題變成卡牌丟給對手。他答錯就扣血，答對就反擊你。一局三分鐘，血多的人贏。</p></div>
@@ -477,7 +477,8 @@ function vHome(){
  <div class="row" style="margin-top:10px"><button class="chip" id="old" aria-pressed="${cfg.old}">非今年老師出的考古題：${cfg.old?'出':'不出'}</button><span class="note">共 ${n} 張題卡${n?'':'，至少選一科'}</span></div>
  <p class="note">線上對戰用房主的範圍。</p></div>
  <div class="panel"><h2>卡牌效果</h2><div class="rules">${Object.entries(EFF).map(([k,e])=>`<div class="rule"><b>${ic(k)}${e.n}</b><span>${e.d}</span></div>`).join('')}</div>
- <p class="note" style="margin-top:12px">每人 ${HP} 血、手上 4 張牌，輪流出一張給對方作答。出牌限 15 秒，作答限 20 秒，超時算答錯。答對就反擊出牌的人 3 血（重擊反彈 6）。三分鐘到時血多的人贏，同血比答對題數。</p></div>`}
+ <p class="note" style="margin-top:12px">每人 ${HP} 血、手上 4 張牌，輪流出一張給對方作答。出牌限 15 秒，作答限 20 秒，超時算答錯。答對就反擊出牌的人 3 血（重擊反彈 6）。三分鐘到時血多的人贏，同血比答對題數。</p></div>
+ <p class="note" id="srv" style="text-align:center;margin:8px 0 24px"></p>`}
 
 function plBar(p,me){
  const turn=g.st==='play'&&g.ph.k==='pick'&&g.ph.a===p;
