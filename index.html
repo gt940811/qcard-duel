@@ -302,10 +302,11 @@ async function enterRoom(name,role,quick,ready){
  try{
   let gr=ready;
   if(!gr){
+   flash=role==='host'?'建立房間中…第一次連線可能要等幾秒。':'加入房間中…';lastHtml='';render();
    if(net==='claude')gr=await room.join(name);
    else{const code=name.slice(2);gr=role==='host'?await peerHost(code):await peerGuest(code)}
   }
-  O={gr,name:gr.name||name,role,quick,me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
+  flash='';O={gr,name:gr.name||name,role,quick,me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
   mode='online';g=null;pending=null;
   if(role==='host'){g={st:'wait',names:[nick(),''],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
   else gr.presence({nick:nick(),role:'guest'}).catch(()=>{});
