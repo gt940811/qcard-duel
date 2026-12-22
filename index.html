@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>題卡對決</title>
+<meta name="claude:search" content="兩人對戰的題目卡牌遊戲：每張卡是一題期末考古題，出牌給對手作答，答錯扣血、答對反擊，一局三分鐘。可以快速配對、用房間碼找同學、用挑戰碼非同步對戰，也能對電腦練習或在同一台裝置上兩人輪流。暗紅牌桌配象牙色卡牌，像桌遊式的問答對戰。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#3a1219;--bg2:#2a0c12;--felt:#4a1820;--ink:#f4ede1;--mute:#d6c3b6;--card:#f4ede1;--cink:#1d1215;--acc:#ff6a4a;--ok:#86d6bf;--line:rgba(244,237,225,.18)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+input{font:inherit;font-size:16px}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.1;margin:0}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;border:1.5px solid var(--ink);background:transparent;font-weight:700}
+.btn.main{background:var(--ink);color:var(--cink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.sm{min-height:40px;padding:0 12px;font-weight:500}
+.note{color:var(--mute);font-size:14px}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:24px 0 28px}
+.hero h1{font-size:clamp(40px,8vw,64px);font-weight:900}
+.hero p{font-size:17px;color:var(--mute);max-width:30em;margin:14px 0 0}
+.fan{position:relative;height:260px}
+.fan .c{position:absolute;left:50%;top:10px;width:150px;height:214px;margin-left:-75px;border-radius:14px;background:var(--card);color:var(--cink);box-shadow:0 12px 30px rgba(0,0,0,.35);padding:14px;display:flex;flex-direction:column;gap:8px;transform-origin:50% 120%}
+.fan .c b{font-family:"Noto Serif TC",serif;font-size:20px}
+.fan .c small{font-size:13px;opacity:.75}
+.fan .c .big{margin-top:auto;align-self:center;width:58px;height:58px;stroke-width:1.4}
+.fan .c:nth-child(1){transform:rotate(-16deg) translateX(-30px)}
+.fan .c:nth-child(2){transform:rotate(0deg)}
+.fan .c:nth-child(3){transform:rotate(16deg) translateX(30px)}
+.panel{background:var(--bg2);border-radius:18px;padding:18px;margin-bottom:16px}
+.panel h2{font-size:22px;margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field input{min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px;max-width:320px}
+.code{width:120px;text-transform:lowercase;letter-spacing:.1em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--cink);border-color:var(--ink)}
+.rules{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rule{background:var(--felt);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.rule b{display:flex;align-items:center;gap:6px;font-size:17px}
+.rule span{font-size:14px;color:var(--mute)}
+/* battle */
+.pl{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--bg2)}
+.pl .nm{font-weight:700;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.hp{flex:1;height:16px;border-radius:99px;background:var(--felt);overflow:hidden;position:relative}
+.hp i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px;transition:width .5s}
+.hp.low i{background:var(--acc)}
+.pl .num{font-variant-numeric:tabular-nums;font-weight:700;width:3.2em;text-align:end}
+.pl .sc{font-size:13px;color:var(--mute);white-space:nowrap}
+.pl.turn{box-shadow:inset 0 0 0 2px var(--ink)}
+.pop{position:relative}
+.pop em{position:absolute;right:0;top:-18px;font-style:normal;font-weight:700;animation:up 1.4s forwards}
+.pop em.m{color:var(--acc)}.pop em.p{color:var(--ok)}
+@keyframes up{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-22px)}}
+.mid{display:flex;align-items:center;gap:12px;margin:12px 0}
+.clock{font-family:"Noto Serif TC",serif;font-size:28px;font-weight:900;font-variant-numeric:tabular-nums}
+.tbar{flex:1;height:6px;background:var(--felt);border-radius:9px;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--ink);width:100%}
+.tbar.hot i{background:var(--acc)}
+.stage{background:var(--felt);border-radius:18px;padding:16px;min-height:300px;display:flex;flex-direction:column;gap:12px}
+.say{font-size:18px;font-weight:700}
+.played{display:flex;align-items:center;gap:10px;background:var(--card);color:var(--cink);border-radius:12px;padding:8px 12px;align-self:flex-start;font-weight:700}
+.played small{font-weight:400;opacity:.75}
+.qs{font-size:17px;line-height:1.6}
+.opts{display:grid;gap:8px}
+.opt{text-align:start;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);display:flex;gap:10px;align-items:flex-start}
+.opt b{flex:none;width:1.4em}
+.opt:not(:disabled):hover{border-color:var(--ink)}
+.opt:disabled{cursor:default}
+.opt.key{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.opt.bad{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.opt.mine{background:var(--ink);color:var(--cink)}
+.res{font-size:20px;font-weight:700}
+.res.ok{color:var(--ok)}.res.bad{color:var(--acc)}
+.hint{color:var(--mute);font-size:15px}
+.hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.hc{background:var(--card);color:var(--cink);border:0;border-radius:14px;padding:10px;min-height:150px;text-align:start;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 16px rgba(0,0,0,.3);transition:transform .15s}
+.hc:not(:disabled):hover{transform:translateY(-6px)}
+.hc:disabled{opacity:.55;cursor:default}
+.hc .t{display:flex;align-items:center;gap:6px;font-weight:700;font-family:"Noto Serif TC",serif;font-size:17px}
+.hc .s{font-size:12px;opacity:.7}
+.hc .p{font-size:13px;line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.hc .d{margin-top:auto;font-size:12px;border-top:1px solid rgba(0,0,0,.15);padding-top:5px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.top h3{font-size:20px}
+.over h2{font-size:clamp(32px,7vw,48px);margin:8px 0}
+.rev{display:grid;gap:10px;margin-top:12px}
+.rv{background:var(--bg2);border-radius:14px;padding:12px 14px}
+.rv .w{font-size:13px;color:var(--mute)}
+.rv details{margin-top:6px;font-size:14px;color:var(--mute)}
+.rv summary{cursor:pointer;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-inline-start:6px}
+.room{font-family:"Noto Serif TC",serif;font-size:48px;font-weight:900;letter-spacing:.12em}
+.plist{display:grid;gap:8px;margin:12px 0}
+.plist div{background:var(--felt);border-radius:12px;padding:10px 14px}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.fan{height:230px}.cols{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.hand{grid-template-columns:repeat(2,minmax(0,1fr))}.hc{min-height:120px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="note">題卡載入中…</p></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('qcard.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qcard.'+k,JSON.stringify(v))}catch(e){}}};
+const ICON={
+ atk:'<path d="M20 4v5L9 20l-5-5L15 4z"/><path d="M6 13l5 5"/><path d="M3 21l2.5-2.5"/>',
+ heavy:'<path d="M13 3l8 8-3.5 3.5-8-8z"/><path d="M11.5 9.5L3 18l3 3 8.5-8.5"/>',
+ drain:'<path d="M12 3s6.5 7.2 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.2 12 3 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
+ quick:'<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+ cards:'<rect x="3" y="6" width="12" height="15" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v13"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+ bot:'<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6"/>',
+ two:'<circle cx="8" cy="8" r="3.5"/><circle cx="17" cy="9" r="3"/><path d="M2 20c1-3.5 3.5-5 6-5s5 1.5 6 5M14.5 15.5c3 0 5.5 1.5 7 4.5"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
+};
+const ic=(k,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const HP=50,MATCH=180000,T_PICK=15000,T_ANS=20000,T_QUICK=8000,T_REV=5000;
+const EFF={
+ atk:{n:'攻擊',d:'答錯扣 10 血',w:45,dmg:10,back:3},
+ heavy:{n:'重擊',d:'答錯扣 16 血，但答對反彈 6',w:20,dmg:16,back:6},
+ drain:{n:'吸血',d:'答錯扣 8 血，你回 8 血',w:20,dmg:8,back:3,heal:8},
+ quick:{n:'速攻',d:'只給 8 秒，答錯扣 10 血',w:15,dmg:10,back:3}
+};
+const L='ABCDE';
+let DATA=[];
+const cfg={nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
+
+/* ---------- question pool ---------- */
+const getQ=id=>{const [s,i]=String(id).split(':').map(Number);const S=DATA[s];return S&&S.q[i]?{...S.q[i],sub:S.name}:null};
+function pool(subs,old){const out=[];DATA.forEach((S,si)=>{if(!subs.includes(S.id))return;S.q.forEach((q,qi)=>{if(old||!q.old)out.push(si+':'+qi)})});return out}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+function randEff(){let r=Math.random()*100;for(const k in EFF){if((r-=EFF[k].w)<0)return k}return 'atk'}
+
+/* ---------- engine (runs on the device that owns the match) ---------- */
+let g=null;           // shared, published state
+let H=null;           // owner-only: deck, match end, phase start
+let phStart=0;        // local time the current phase began here
+function draw(){if(!H.deck.length)H.deck=shuffle(pool(g.subs,g.old));return {q:H.deck.pop(),e:randEff()}}
+function newGame(names,subs,old,keep){
+ const prev=g||{};
+ g={st:'play',names,subs,old,gp:keep?prev.gp:undefined,hp:[HP,HP],cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:MATCH,res:null,hist:[],win:null,gid:Date.now()};
+ H={deck:shuffle(pool(subs,old)),end:Date.now()+MATCH};
+ for(let p=0;p<2;p++)for(let i=0;i<4;i++)g.hands[p].push(draw());
+ phStart=Date.now();
+}
+function phase(k,o={}){const now=Date.now();g.ph={id:g.ph.id+1,k,a:o.a??g.ph.a,c:o.c??null,dur:o.dur};g.left=Math.max(0,H.end-now);phStart=now}
+function ePick(p,i){if(g.st!=='play'||g.ph.k!=='pick'||p!==g.ph.a)return false;const h=g.hands[p];if(!h[i])return false;const c=h.splice(i,1)[0];phase('ans',{c,dur:c.e==='quick'?T_QUICK:T_ANS});return true}
+function eAns(p,ch){
+ if(g.st!=='play'||g.ph.k!=='ans'||p!==1-g.ph.a)return false;
+ const a=g.ph.a,d=1-a,c=g.ph.c,q=getQ(c.q),E=EFF[c.e],ok=!!q&&q.k.includes(ch);
+ const dd=[0,0];
+ if(ok){dd[a]=-Math.min(g.hp[a],E.back)}else{dd[d]=-Math.min(g.hp[d],E.dmg);if(E.heal)dd[a]=Math.min(HP-g.hp[a],E.heal)}
+ g.hp[0]+=dd[0];g.hp[1]+=dd[1];g.tot[d]++;if(ok)g.cor[d]++;
+ g.res={ch,ok,dd};g.hist.push({q:c.q,e:c.e,d,ch,ok});
+ if(g.hist.length>14)g.hist.shift();
+ phase('rev',{c,dur:T_REV});return true}
+function finish(){g.st='over';const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
+function eTick(now){
+ if(!g||g.st!=='play')return false;
+ const el=now-phStart,k=g.ph.k;
+ if(now>=H.end&&k==='pick'){finish();return true}
+ if(el<g.ph.dur)return false;
+ if(k==='pick'){const h=g.hands[g.ph.a];return ePick(g.ph.a,Math.random()*h.length|0)}
+ if(k==='ans')return eAns(1-g.ph.a,-1);
+ if(k==='rev'){
+  if(g.hp[0]<=0||g.hp[1]<=0||now>=H.end){finish();return true}
+  const a=g.ph.a;while(g.hands[a].length<4)g.hands[a].push(draw());
+  phase('pick',{a:1-a,dur:T_PICK});return true}
+ return false}
+
+/* ---------- bot ---------- */
+let bot={};
+function botTick(now){
+ if(mode!=='bot'||!g||g.st!=='play')return false;
+ const ph=g.ph;if(bot.id!==ph.id){bot={id:ph.id,t:now+(ph.k==='pick'?1200+Math.random()*1800:2500+Math.random()*(ph.dur===T_QUICK?4000:8000))}}
+ if(now<bot.t)return false;
+ if(ph.k==='pick'&&ph.a===1){const h=g.hands[1];let i=h.findIndex(c=>c.e==='heavy');if(i<0||Math.random()<.4)i=Math.random()*h.length|0;return ePick(1,i)}
+ if(ph.k==='ans'&&ph.a===0){const q=getQ(ph.c.q);let ch;if(Math.random()<.6)ch=q.k[0];else{const w=q.o.map((_,i)=>i).filter(i=>!q.k.includes(i));ch=w[Math.random()*w.length|0]}return eAns(1,ch)}
+ return false}
+
+/* ---------- modes ---------- */
+let mode='home';      // home | bot | local | online
+let O=null;           // online session
+let pending=null;     // guest's sent choice awaiting the host
+const owner=()=>mode==='bot'||mode==='local'||(mode==='online'&&O?.role==='host');
+function meIdx(){if(mode==='online')return O.role==='host'?0:(g&&g.gp===O.me?1:null);return 0}
+function act(t,v){
+ if(!g)return;
+ if(owner()){
+  const p=mode==='local'?(t==='pick'?g.ph.a:1-g.ph.a):0;
+  if((t==='pick'?ePick(p,v):eAns(p,v))){changed()}
+ }else if(mode==='online'&&meIdx()===1){
+  O.n++;pending={ph:g.ph.id,t,v};O.gr.presence({act:{n:O.n,t,v,ph:g.ph.id}}).catch(()=>{});render()
+ }}
+function changed(){if(mode==='online'&&O?.role==='host')publish();render()}
+function publish(){if(O?.gr)O.gr.presence({g,nick:cfg.nick||'房主',role:'host'}).catch(()=>{})}
+
+/* ---------- live two-player ----------
+   Inside Claude: the page's room capability (signed-in, invited people).
+   Anywhere else (GitHub Pages): PeerJS's free public broker finds the other
+   phone, then the two talk directly. Both give the game the same small API. */
+let net='wait',room=null,roomState='wait',lobbyPeers=[],seeking=0;
+const nick=()=>(cfg.nick||'').trim().slice(0,16)||'同學';
+const clean=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const PFX='qcardduel-cmu-';
+function initRoom(){
+ const isClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
+ if(isClaude())return initClaude();
+ setTimeout(()=>{if(isClaude())initClaude();else initPeer()},1200);
+}
+function initClaude(){
+ net='claude';
+ window.claude.use('room').then(r=>{
+  if(!r){roomState='no';homeStatus();return}
+  room=r;roomState='yes';homeStatus();
+  r.onPeers(ch=>{lobbyPeers=ch.peers;if(seeking)tryMatch();homeStatus()},()=>{roomState='no';homeStatus()});
+  r.presence({nick:nick(),seek:null}).catch(()=>{});
+ }).catch(()=>{roomState='no';homeStatus()});
+}
+function initPeer(){
+ net='peer';
+ const s=document.createElement('script');s.src='peerjs.min.js';
+ s.onload=()=>{roomState=window.Peer?'yes':'no';homeStatus()};
+ s.onerror=()=>{roomState='no';homeStatus()};
+ document.head.appendChild(s);
+}
+/* PeerJS side */
+function mkPeer(id){return new Promise((res,rej)=>{let p;try{p=id?new window.Peer(id):new window.Peer()}catch(e){return rej(e)}let done=0;
+ p.on('open',()=>{if(!done){done=1;res(p)}});
+ p.on('error',e=>{if(!done){done=1;try{p.destroy()}catch(_){}rej(e)}});
+ setTimeout(()=>{if(!done){done=1;try{p.destroy()}catch(_){}rej({type:'timeout'})}},12000)})}
+function peerRoom(peer,name){
+ const me={peer:peer.id,isMe:true,sameTab:true,kind:'viewer',guest:false,presence:{}};
+ const conns=new Map();let hs=[],t=null,dead=false;
+ const snap=()=>[me,...[...conns].filter(([,v])=>v.open).map(([id,v])=>({peer:id,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:v.presence}))];
+ const fire=()=>{if(dead)return;const ps=snap();hs.forEach(h=>{try{h({peers:ps,joined:[],left:[],updated:[]})}catch(e){console.error(e)}})};
+ const send=v=>{try{v.conn.send(JSON.stringify({t:'p',p:me.presence}))}catch(e){}};
+ function add(conn){
+  const v={conn,presence:{},open:false};conns.set(conn.peer,v);
+  conn.on('open',()=>{v.open=true;send(v);fire()});
+  conn.on('data',d=>{try{const m=typeof d==='string'?JSON.parse(d):d;if(m&&m.t==='p'&&m.p&&typeof m.p==='object'){v.presence=m.p;fire()}}catch(e){}});
+  const gone=()=>{if(conns.get(conn.peer)===v){conns.delete(conn.peer);fire()}};
+  conn.on('close',gone);conn.on('error',gone);
+ }
+ peer.on('connection',add);
+ return {name,add,peer,
+  presence(patch){const p={...me.presence};for(const k in patch){if(patch[k]===null)delete p[k];else p[k]=patch[k]}me.presence=p;clearTimeout(t);t=setTimeout(()=>conns.forEach(v=>v.open&&send(v)),25);return Promise.resolve()},
+  onPeers(h){hs.push(h);setTimeout(fire,0);return()=>{hs=hs.filter(x=>x!==h)}},
+  leave(){dead=true;hs=[];try{peer.destroy()}catch(e){}return Promise.resolve()}};
+}
+async function peerHost(code){
+ const p=await mkPeer(PFX+'r-'+code);return peerRoom(p,'r-'+code)}
+async function peerGuest(code){
+ const p=await mkPeer();const r=peerRoom(p,'r-'+code);
+ const c=p.connect(PFX+'r-'+code,{reliable:true});r.add(c);
+ const ok=await new Promise(res=>{c.on('open',()=>res(true));p.on('error',e=>{if(e&&e.type==='peer-unavailable')res(false)});setTimeout(()=>res(false),12000)});
+ if(!ok){r.leave();throw {type:'peer-unavailable'}}
+ return r}
+async function peerQuick(tok){
+ while(seeking===tok){
+  let p=null;
+  try{p=await mkPeer(PFX+'wait')}catch(e){p=null;if(e&&e.type!=='unavailable-id'&&e.type!=='timeout')throw e}
+  if(seeking!==tok){if(p)p.destroy();return null}
+  if(p){ // I am the one waiting
+   const r=peerRoom(p,'m-'+clean(p.id));
+   const got=await new Promise(res=>{p.on('connection',()=>res(true));const iv=setInterval(()=>{if(seeking!==tok){clearInterval(iv);res(false)}},300)});
+   if(!got){r.leave();return null}
+   try{p.disconnect()}catch(e){}   // frees the waiting name; the match keeps running
+   return {r,role:'host'};
+  }
+  const q=await mkPeer();const r=peerRoom(q,'m');
+  const c=q.connect(PFX+'wait',{reliable:true});r.add(c);
+  const ok=await new Promise(res=>{c.on('open',()=>res(true));q.on('error',()=>res(false));setTimeout(()=>res(false),7000)});
+  if(ok&&seeking===tok){r.name='m-'+clean(q.id);return {r,role:'guest'}}
+  r.leave();await sleep(400+Math.random()*1600);
+ }
+ return null}
+/* Claude side: lobby pairing */
+const myPeer=ps=>ps.find(p=>p.isMe&&p.sameTab)?.peer;
+function tryMatch(){
+ const me=myPeer(lobbyPeers);if(!me)return;
+ const s=lobbyPeers.filter(p=>p.kind==='viewer'&&typeof p.presence?.seek==='number').sort((a,b)=>a.presence.seek-b.presence.seek||(a.peer<b.peer?-1:1));
+ const i=s.findIndex(p=>p.peer===me);if(i<0)return;
+ const mate=s[i%2===0?i+1:i-1];if(!mate)return;
+ seeking=0;room.presence({seek:null}).catch(()=>{});
+ const name='m-'+[clean(me),clean(mate.peer)].sort().join('-');
+ enterRoom(name,me<mate.peer?'host':'guest',true);
+}
+async function enterRoom(name,role,quick,ready){
+ try{
+  let gr=ready;
+  if(!gr){
+   if(net==='claude')gr=await room.join(name);
+   else{const code=name.slice(2);gr=role==='host'?await peerHost(code):await peerGuest(code)}
+  }
+  O={gr,name:gr.name||name,role,quick,me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
+  mode='online';g=null;pending=null;
+  if(role==='host'){g={st:'wait',names:[nick(),''],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
+  else gr.presence({nick:nick(),role:'guest'}).catch(()=>{});
+  gr.onPeers(onRoom,()=>{if(O)O.gone=true;render()});
+  render();
+  if(quick&&net==='claude')setTimeout(()=>{if(O&&O.gr===gr&&(!g||g.st==='wait')&&!O.peers.some(p=>!p.isMe&&p.kind==='viewer')){leaveRoom(true)}},12000);
+  return true;
+ }catch(e){
+  if(e&&e.type==='unavailable-id'&&role==='host'){return enterRoom('r-'+code4(),'host',false)}
+  flash=e&&e.type==='peer-unavailable'?'找不到這個房間，確認房間碼，或請房主確定還開著房間。':'連不上線上對戰，稍後再試一次，或改用挑戰碼。';
+  mode='home';O=null;lastHtml='';render();return false}
+}
+function onRoom(ch){
+ if(!O)return;
+ const ps=ch.peers.filter(p=>p.kind==='viewer');O.peers=ps;O.me=myPeer(ch.peers)||O.me;
+ if(O.role==='host'){
+  let gp=g.gp&&ps.find(p=>p.peer===g.gp);
+  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';publish()}
+  O.gone=g.st!=='wait'&&!gp;
+  const a=gp?.presence?.act;
+  if(a&&a.n>O.last){O.last=a.n;if(a.ph===g.ph.id&&(a.t==='pick'?ePick(1,a.v):eAns(1,a.v)))publish()}
+  render();
+ }else{
+  const hp=ps.find(p=>p.presence?.role==='host'&&p.presence?.g);
+  O.gone=!hp&&!!O.lastG;
+  if(hp&&hp.presence.g!==O.lastG){
+   const ng=hp.presence.g;O.lastG=ng;
+   if(!g||ng.ph?.id!==g.ph?.id||ng.gid!==g.gid){phStart=Date.now();pending=null}
+   g=ng;
+  }
+  render();
+ }}
+function leaveRoom(retry){
+ if(O?.gr)O.gr.leave().catch(()=>{});O=null;g=null;mode='home';
+ if(retry){startSeek();return}
+ render()}
+function startSeek(){
+ seeking=Date.now();
+ if(net==='claude'){if(!room)return;room.presence({nick:nick(),seek:seeking}).catch(()=>{});lastHtml='';render();tryMatch();return}
+ const tok=seeking;lastHtml='';render();
+ peerQuick(tok).then(m=>{if(!m||seeking!==tok){if(m)m.r.leave();return}seeking=0;enterRoom(m.r.name,m.role,true,m.r)}).catch(()=>{if(seeking===tok){seeking=0;flash='快速配對連不上，稍後再試，或改用房間碼、挑戰碼。';lastHtml='';render()}})}
+function stopSeek(){seeking=0;if(net==='claude'&&room)room.presence({seek:null}).catch(()=>{});lastHtml='';render()}
+const code4=()=>Array.from({length:4},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.random()*31|0]).join('');
+
+/* ---------- challenge code (works for anyone, no connection) ---------- */
+let C=null;
+const N_CH=12,T_CREV=1800,EK=Object.keys(EFF);
+function enc(o){const b=new TextEncoder().encode(JSON.stringify(o));let bin='';b.forEach(x=>bin+=String.fromCharCode(x));return 'QC1.'+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function dec(t){
+ try{const m=String(t).match(/QC1\.([A-Za-z0-9_-]+)/);if(!m)return null;let s=m[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0))));
+  const int=(x,lo,hi)=>Number.isInteger(x)&&x>=lo&&x<=hi;
+  if(!o||o.v!==1||!Array.isArray(o.c)||!o.c.length||o.c.length>20)return null;
+  const cards=[];for(const c of o.c){if(!Array.isArray(c)||!int(c[0],0,99)||!int(c[1],0,9999)||!int(c[2],0,EK.length-1))return null;const id=c[0]+':'+c[1];if(!getQ(id))return null;cards.push({q:id,e:EK[c[2]]})}
+  const rec=r=>Array.isArray(r)&&r.length<=cards.length&&r.every(x=>Array.isArray(x)&&int(x[0],0,1)&&int(x[1],0,999))?r.map(x=>[x[0],x[1]]):null;
+  const r=rec(o.r);if(!r)return null;
+  const out={n:String(o.n||'同學').slice(0,16),cards,r};
+  if(o.r2!==undefined){const r2=rec(o.r2);if(!r2)return null;out.n2=String(o.n2||'同學').slice(0,16);out.r2=r2}
+  return out}catch(e){return null}}
+const packCards=cs=>cs.map(c=>{const [s,i]=c.q.split(':').map(Number);return [s,i,EK.indexOf(c.e)]});
+function chalStart(role,cards,opp){C={role,cards,rec:[],chs:[],i:0,k:'ans',t0:Date.now(),used:0,opp};mode='chal';render()}
+function chalAns(ch){
+ if(!C||C.k!=='ans')return;
+ const c=C.cards[C.i],q=getQ(c.q),dur=c.e==='quick'?T_QUICK:T_ANS;
+ const ms=Math.min(dur,Date.now()-C.t0),ok=ch>=0&&q.k.includes(ch);
+ C.rec.push([ok?1:0,Math.round(ms/100)]);C.chs.push(ch);C.used+=ms;C.k='rev';C.t0=Date.now();render()}
+function chalTick(now){
+ if(mode!=='chal'||!C)return;
+ if(C.k==='ans'){const c=C.cards[C.i],dur=c.e==='quick'?T_QUICK:T_ANS,el=now-C.t0;if(el>=dur||C.used+el>=MATCH)chalAns(-1)}
+ else if(C.k==='rev'&&now-C.t0>=T_CREV){C.i++;if(C.i>=C.cards.length||C.used>=MATCH){C.k='done'}else{C.k='ans';C.t0=now}render()}}
+function duel(ra,rb,cards){
+ const hp=[HP,HP],rows=[];
+ cards.forEach((c,i)=>{const E=EFF[c.e],x=[ra[i]||[0,999],rb[i]||[0,999]],dd=[0,0];
+  if(x[0][0]&&x[1][0]){if(x[0][1]!==x[1][1]){const l=x[0][1]<x[1][1]?1:0;dd[l]=-E.back}}
+  else if(x[0][0]||x[1][0]){const w=x[0][0]?0:1;dd[1-w]=-E.dmg;if(E.heal)dd[w]=E.heal}
+  for(const p of [0,1]){const v=Math.max(0,Math.min(HP,hp[p]+dd[p]));dd[p]=v-hp[p];hp[p]=v}
+  rows.push({c,x,dd})});
+ const cor=[ra,rb].map(r=>r.filter(x=>x[0]).length),tm=[ra,rb].map(r=>r.reduce((s,x)=>s+x[1],0));
+ const win=hp[0]!==hp[1]?(hp[0]>hp[1]?0:1):cor[0]!==cor[1]?(cor[0]>cor[1]?0:1):tm[0]!==tm[1]?(tm[0]<tm[1]?0:1):-1;
+ return {hp,rows,cor,win}}
+const sec=ds=>ds>=999?'沒作答':(ds/10).toFixed(1)+' 秒';
+function vDuel(names,ra,rb,cards,me){
+ const D=duel(ra,rb,cards),w=D.win;
+ const t=w===-1?'平手':me==null?`${names[w]} 獲勝`:(w===me?'你贏了':'你輸了');
+ return `<div class="over panel"><h2>${esc(t)}</h2><p>${esc(names[0])} ${D.hp[0]} 血・答對 ${D.cor[0]}/${cards.length}　｜　${esc(names[1])} ${D.hp[1]} 血・答對 ${D.cor[1]}/${cards.length}</p>
+ <p class="note">每張卡比兩人：一個對一個錯，答錯的人吃卡牌傷害；都答對，比較慢的人被反擊；都答錯不扣血。</p></div>
+ <div class="rev">${D.rows.map((r,i)=>{const q=getQ(r.c.q);const who=p=>`${esc(names[p])} ${r.x[p][0]?'答對':'答錯'}・${sec(r.x[p][1])}${r.dd[p]?`・${r.dd[p]>0?'+':''}${r.dd[p]} 血`:''}`;return `<div class="rv"><div class="w">第 ${i+1} 張・${EFF[r.c.e].n}・${esc(q.sub)}</div><div class="w">${who(0)}　｜　${who(1)}</div></div>`}).join('')}</div>`}
+function vReview(cards,chs){
+ return `<h2 style="font-size:22px;margin-top:16px">這局的題目</h2><div class="rev">${cards.map((c,i)=>{const q=getQ(c.q);const ch=chs?chs[i]:undefined;return `<div class="rv"><div class="w">第 ${i+1} 張・${esc(q.sub)}${ch===undefined?'':ch<0?'・超時':q.k.includes(ch)?'・你答對':'・你選了 '+L[ch]}${q.old?'<span class="tag">非今年老師</span>':''}</div><div>${esc(q.s)}</div><div style="margin-top:4px"><b>正解 ${q.k.map(i=>L[i]).join('、')}：</b>${esc(q.k.map(i=>q.o[i]).join('；'))}</div><details><summary>詳解</summary>${esc(q.e)}</details></div>`}).join('')}</div>`}
+function codeBox(label,code,help){return `<div class="panel"><h2>${label}</h2><p class="note">${help}</p><textarea id="outcode" readonly rows="3" style="width:100%;font:14px/1.4 monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:10px;resize:vertical">${esc(code)}</textarea><div class="row" style="margin-top:8px"><button class="btn main" id="copy">複製</button><span class="note" id="copied"></span></div></div>`}
+function vChal(){
+ const quit=`<button class="btn sm" id="quit">${C.k==='done'?'回首頁':'放棄'}</button>`;
+ if(C.role==='view')return `<div class="top"><h3>挑戰結果</h3>${quit}</div>${vDuel([C.opp.n,C.opp.n2],C.opp.r,C.opp.r2,C.cards,null)}${vReview(C.cards)}`;
+ const title=C.role==='make'?'出一份挑戰':`接受 ${C.opp.n} 的挑戰`;
+ if(C.k==='done'){
+  const me=nick();
+  if(C.role==='make'){const n=C.rec.filter(x=>x[0]).length;return `<div class="top"><h3>${esc(title)}</h3>${quit}</div><div class="over panel"><h2>答對 ${n}/${C.cards.length}</h2><p class="note">把挑戰碼傳給同學，他打同一副牌後會拿到回傳碼，貼回首頁的挑戰碼欄就能看誰贏。</p></div>${codeBox('你的挑戰碼',enc({v:1,n:me,c:packCards(C.cards),r:C.rec}),'整串複製起來傳給同學，從 QC1. 開始。')}${vReview(C.cards,C.chs)}`}
+  return `<div class="top"><h3>${esc(title)}</h3>${quit}</div>${vDuel([C.opp.n,me],C.opp.r,C.rec,C.cards,1)}${codeBox('回傳碼',enc({v:1,n:C.opp.n,c:packCards(C.cards),r:C.opp.r,n2:me,r2:C.rec}),`傳回給 ${esc(C.opp.n)}，他貼上就看得到這局結果。`)}${vReview(C.cards,C.chs)}`}
+ const c=C.cards[C.i],q=getQ(c.q),E=EFF[c.e];
+ const head=`<div class="played">${ic(c.e)}${E.n}<small>${esc(q.sub)}・${E.d}</small></div><p class="qs">${esc(q.s)}</p>`;
+ let body;
+ if(C.k==='ans')body=head+optsHtml(q,{can:true,mine:-1});
+ else{const ch=C.chs[C.i],ok=ch>=0&&q.k.includes(ch);body=head+optsHtml(q,{key:true,bad:ok?-1:ch,can:false})+`<p class="res ${ok?'ok':'bad'}">${ok?'答對':ch<0?'超時':'答錯'}</p><p class="hint">正解：${esc(q.h)}</p>`}
+ return `<div class="top"><h3>${esc(title)}</h3>${quit}</div><div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div><span class="note">第 ${C.i+1}/${C.cards.length} 張</span></div><div class="stage">${body}</div><p class="note" style="margin-top:10px">${C.role==='make'?'打完會拿到挑戰碼。同學會打同一副牌，每張卡比誰答對、誰比較快。':'對手的作答結果打完才揭曉。'}</p>`}
+
+/* ---------- views ---------- */
+let flash='';
+function alertLine(t){flash=t}
+function subChips(){return DATA.map(S=>{const n=S.q.filter(q=>cfg.old||!q.old).length;return `<button class="chip" data-sub="${esc(S.id)}" aria-pressed="${cfg.subs.includes(S.id)}">${esc(S.name)} ${n}</button>`}).join('')}
+function poolCount(){return pool(cfg.subs,cfg.old).length}
+function homeStatus(){const el=$('#rs');if(!el)return;
+ const ok=roomState==='yes'&&poolCount()>0;
+ document.querySelectorAll('[data-net]').forEach(b=>b.disabled=!ok);
+ const viewers=lobbyPeers.filter(p=>p.kind==='viewer');
+ let t;
+ if(roomState==='wait')t='連線準備中…';
+ else if(roomState==='no')t=net==='claude'?'這個畫面連不上線上對戰：要登入 Claude，並由網頁擁有者在分享選單邀請你。改用挑戰碼、對電腦或同機雙人一樣能玩。':'這裡連不上線上對戰，可以改用挑戰碼。';
+ else if(seeking)t=net==='claude'?`配對中，現在有 ${viewers.filter(p=>typeof p.presence?.seek==='number').length} 人在等…`:'配對中，等另一個人也按快速配對…';
+ else t=net==='claude'?`現在有 ${viewers.length} 人開著這個網頁。`:'快速配對會和同時在找對手的人配在一起，也可以建房間把房間碼給同學。少數網路會擋直連，連不上就改用挑戰碼。';
+ el.textContent=t}
+function vHome(){
+ const n=poolCount();
+ return `<section class="hero"><div><h1>題卡對決</h1><p>把期末考古題變成卡牌丟給對手。他答錯就扣血，答對就反擊你。一局三分鐘，血多的人贏。</p></div>
+ <div class="fan" aria-hidden="true">${['heavy','drain','atk'].map((k,i)=>`<div class="c"><b>${EFF[k].n}</b><small>${['病理','藥理','生理'][i]}</small><small>${EFF[k].d}</small>${ic(k,'i big')}</div>`).join('')}</div></section>
+ ${flash?`<div class="panel" role="status">${esc(flash)}</div>`:''}
+ <div class="panel"><label class="field"><span>你的暱稱</span><input id="nick" maxlength="16" autocomplete="off" placeholder="對手會看到的名字" value="${esc(cfg.nick)}"></label>
+ <div class="cols"><div><h2>線上對戰</h2>
+ <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
+ <div class="row" style="margin-top:10px"><input class="code" id="code" maxlength="4" placeholder="房間碼" autocomplete="off" aria-label="房間碼" style="min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px"><button class="btn" id="join" data-net>加入</button></div>
+ <p class="note" id="rs"></p></div>
+ <div><h2>自己練</h2><div class="row"><button class="btn" id="vb" ${n?'':'disabled'}>${ic('bot')}對電腦</button><button class="btn" id="vl" ${n?'':'disabled'}>${ic('two')}同一台雙人</button></div>
+ <p class="note">對電腦：它大約六成答對。同一台雙人：輪流拿手機，出牌的人看得到正解。</p></div></div></div>
+ <div class="panel"><h2>挑戰碼對戰</h2><p class="note">不用連線也不用登入。你打一副 ${N_CH} 張的牌，拿到挑戰碼傳給同學；他打同一副，每張卡比誰答對、誰比較快，效果照卡牌算。他打完的回傳碼貼回這裡，你也看得到結果。</p>
+ <div class="row"><button class="btn main" id="cmk" ${n?'':'disabled'}>${ic('cards')}出一份挑戰</button></div>
+ <label class="field" style="margin-top:12px"><span>貼上挑戰碼或回傳碼</span><textarea id="ccode" rows="2" autocomplete="off" placeholder="QC1. 開頭的一串字" style="font:14px/1.4 monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:10px;resize:vertical"></textarea></label>
+ <button class="btn" id="ctake">接受挑戰</button></div>
+ <div class="panel"><h2>出題範圍</h2><div class="row">${subChips()}</div>
+ <div class="row" style="margin-top:10px"><button class="chip" id="old" aria-pressed="${cfg.old}">非今年老師出的考古題：${cfg.old?'出':'不出'}</button><span class="note">共 ${n} 張題卡${n?'':'，至少選一科'}</span></div>
+ <p class="note">線上對戰用房主的範圍。</p></div>
+ <div class="panel"><h2>卡牌效果</h2><div class="rules">${Object.entries(EFF).map(([k,e])=>`<div class="rule"><b>${ic(k)}${e.n}</b><span>${e.d}</span></div>`).join('')}</div>
+ <p class="note" style="margin-top:12px">每人 ${HP} 血、手上 4 張牌，輪流出一張給對方作答。出牌限 15 秒，作答限 20 秒，超時算答錯。答對就反擊出牌的人 3 血（重擊反彈 6）。三分鐘到時血多的人贏，同血比答對題數。</p></div>`}
+
+function plBar(p,me){
+ const turn=g.st==='play'&&g.ph.k==='pick'&&g.ph.a===p;
+ const d=g.res&&g.ph.k==='rev'?g.res.dd[p]:0;
+ return `<div class="pl${turn?' turn':''}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=15?' low':''}"><i style="width:${g.hp[p]/HP*100}%"></i></div><span class="num pop">${g.hp[p]}${d?`<em class="${d<0?'m':'p'}" data-k="${g.ph.id}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
+function card(c,i,can){const q=getQ(c.q),E=EFF[c.e];return `<button class="hc" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${esc(q?.sub)}</span><span class="p">${esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
+function optsHtml(q,o){return `<div class="opts">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key';if(o.bad===i)cl+=' bad';if(o.mine===i)cl+=' mine';return `<button class="opt${cl}" data-ans="${i}" ${o.can?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
+function vStage(me){
+ const ph=g.ph,a=ph.a,d=1-a,N=g.names,local=mode==='local';
+ const spec=me===null;
+ if(ph.k==='pick'){
+  if(local)return `<p class="say">${esc(N[a])} 出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
+  if(!spec&&a===me)return `<p class="say">輪到你出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
+  return `<p class="say">${esc(N[a])} 正在選牌…</p><p class="hint">等一下你要回答他丟過來的題目。</p>`}
+ const c=ph.c,q=getQ(c.q),E=EFF[c.e];
+ const head=`<div class="played">${ic(c.e)}${E.n}<small>${esc(q.sub)}・${esc(N[a])} 出給 ${esc(N[d])}</small></div><p class="qs">${esc(q.s)}</p>`;
+ if(ph.k==='ans'){
+  const iAns=local||(!spec&&me===d);
+  if(iAns){const sent=pending&&pending.ph===ph.id;return head+(local?`<p class="hint">${esc(N[d])} 作答，${esc(N[a])} 先別偷看</p>`:'')+optsHtml(q,{can:!sent,mine:sent?pending.v:-1})+(sent?'<p class="hint">已送出，等結果…</p>':'')}
+  return head+optsHtml(q,{key:true,can:false})+`<p class="hint">綠框是正解。等 ${esc(N[d])} 作答…</p>`}
+ if(ph.k==='rev'){
+  const r=g.res,ok=r.ok;
+  const msg=ok?`${N[d]} 答對了，反擊 ${N[a]} ${-r.dd[a]} 血`:(r.ch<0?`${N[d]} 超時，扣 ${-r.dd[d]} 血`:`${N[d]} 答錯，扣 ${-r.dd[d]} 血`)+(r.dd[a]>0?`，${N[a]} 回 ${r.dd[a]} 血`:'');
+  return head+optsHtml(q,{key:true,bad:ok?-1:r.ch,can:false})+`<p class="res ${ok?'ok':'bad'}">${esc(msg)}</p><p class="hint">正解：${esc(q.h)}</p>`}
+ return ''}
+function vBattle(){
+ const me=meIdx(),view=me===null?0:me,opp=1-view;
+ const local=mode==='local';
+ const handOwner=local?g.ph.a:view;
+ const canPick=g.st==='play'&&g.ph.k==='pick'&&(local||(me!==null&&g.ph.a===me))&&!(pending&&pending.ph===g.ph.id);
+ const hand=g.hands[handOwner]||[];
+ const title=mode==='bot'?'對電腦練習':local?'同一台雙人':(me===null?'觀戰中':'線上對戰');
+ return `<div class="top"><h3>${title}</h3><button class="btn sm" id="quit">離開</button></div>
+ ${O?.gone?`<div class="panel" role="status">對手離開了。可以按「離開」回首頁再配對。</div>`:''}
+ ${plBar(opp,false)}
+ <div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div></div>
+ <div class="stage">${vStage(me)}</div>
+ <div style="margin-top:12px">${plBar(view,me!==null&&!local)}</div>
+ ${me===null&&!local?'':`<p class="note" style="margin:10px 0 0">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand">${hand.map((c,i)=>card(c,i,canPick)).join('')}</div>`}`}
+function vOver(){
+ const me=meIdx(),N=g.names,w=g.win;
+ let t;if(w===-1)t='平手';else if(mode==='local')t=`${N[w]} 獲勝`;else if(me===null)t=`${N[w]} 獲勝`;else t=w===me?'你贏了':'你輸了';
+ const canRe=owner()&&!(O&&O.gone);
+ return `<div class="top"><h3>本局結束</h3><button class="btn sm" id="quit">回首頁</button></div>
+ <div class="over panel"><h2>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
+ <div class="row">${canRe?'<button class="btn main" id="again">再來一局</button>':(mode==='online'?'<span class="note">等房主開新局…</span>':'')}</div></div>
+ <h2 style="font-size:22px;margin-top:8px">這局的題目</h2>
+ <div class="rev">${g.hist.map(h=>{const q=getQ(h.q);if(!q)return '';return `<div class="rv"><div class="w">${esc(q.sub)}・${esc(N[h.d])} ${h.ok?'答對':(h.ch<0?'超時':'答錯，選了 '+L[h.ch])}${q.old?'<span class="tag">非今年老師</span>':''}</div><div>${esc(q.s)}</div><div style="margin-top:4px"><b>正解 ${q.k.map(i=>L[i]).join('、')}：</b>${esc(q.k.map(i=>q.o[i]).join('；'))}</div><details><summary>詳解</summary>${esc(q.e)}</details></div>`}).join('')||'<p class="note">這局沒有作答紀錄。</p>'}</div>`}
+function vWait(){
+ const host=O.role==='host',ps=O.peers.filter(p=>p.kind==='viewer');
+ const code=O.name.startsWith('r-')?O.name.slice(2):'';
+ const opp=host?(g.gp?g.names[1]:''):(g?.names?.[0]||'');
+ const subs=(g?.subs||[]).map(id=>DATA.find(S=>S.id===id)?.name).filter(Boolean).join('、');
+ return `<div class="top"><h3>${O.quick?'配對成功':'房間'}</h3><button class="btn sm" id="quit">離開</button></div>
+ <div class="panel">${code?`<p class="note">${host?'把房間碼告訴同學，他在首頁輸入就能加入':'房間碼'}</p><div class="room">${esc(code)}</div>`:''}
+ <div class="plist"><div>${host?esc(nick())+'（你，房主）':esc(opp||'房主')+'（房主）'}</div><div>${host?(opp?esc(opp):'等對手進來…'):esc(nick())+'（你）'}</div></div>
+ ${subs?`<p class="note">出題範圍：${esc(subs)}${g.old?'，含非今年老師':''}</p>`:''}
+ ${host?`<button class="btn main" id="start" ${g.gp?'':'disabled'}>開始對戰</button>`:(g?(g.gp&&g.gp===O.me?'<p>等房主按開始…</p>':(g.gp?'<p>房間已有兩人，你會在旁邊觀戰。</p>':'<p>進房中…</p>')):'<p>找房主中…如果一直沒反應，房間碼可能打錯了。</p>')}
+ <p class="note">${ps.length} 人在房間裡</p></div>`}
+
+let lastHtml='';
+function render(){
+ const app=$('#app');let h;
+ if(mode==='home')h=vHome();
+ else if(mode==='chal')h=vChal();
+ else if(mode==='online'&&(!g||g.st==='wait'))h=vWait();
+ else if(g&&g.st==='over')h=vOver();
+ else if(g)h=vBattle();
+ else h='<p class="note">準備中…</p>';
+ if(h===lastHtml)return;
+ const keep=document.activeElement&&document.activeElement.id;
+ app.innerHTML=h;lastHtml=h;
+ if(keep&&$('#'+keep)&&(keep==='nick'||keep==='code'||keep==='ccode')){const el=$('#'+keep);el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}
+ if(mode==='home')homeStatus();
+ clock();
+}
+function clock(){
+ const c=$('#clk'),b=$('#tb');if(!c)return;
+ if(mode==='chal'){if(!C||C.k==='done')return;const cd=C.cards[C.i],dur=cd.e==='quick'?T_QUICK:T_ANS,el=C.k==='ans'?Date.now()-C.t0:0;const left=Math.max(0,MATCH-C.used-el);
+  c.textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');const r=C.k==='ans'?Math.max(0,1-el/dur):0;b.firstElementChild.style.width=(r*100)+'%';b.classList.toggle('hot',r<.3&&C.k==='ans');return}
+ if(!g||!g.ph)return;
+ const el=Date.now()-phStart;
+ const left=g.st==='play'?Math.max(0,(g.left??MATCH)-el):0;
+ c.textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+ const r=g.st==='play'&&g.ph.dur?Math.max(0,1-el/g.ph.dur):0;
+ b.firstElementChild.style.width=(r*100)+'%';b.classList.toggle('hot',r<.3&&g.ph.k!=='rev');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{
+ if(e.target.id==='nick'){cfg.nick=e.target.value.slice(0,16);LS.set('nick',cfg.nick);if(room)room.presence({nick:nick()}).catch(()=>{})}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='code')$('#join')?.click()});
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t||t.disabled)return;
+ flash='';
+ if(t.dataset.sub){const id=t.dataset.sub;cfg.subs=cfg.subs.includes(id)?cfg.subs.filter(x=>x!==id):[...cfg.subs,id];LS.set('subs',cfg.subs);lastHtml='';render();return}
+ if(t.dataset.pick!=null){act('pick',+t.dataset.pick);return}
+ if(t.dataset.ans!=null){if(mode==='chal')chalAns(+t.dataset.ans);else act('ans',+t.dataset.ans);return}
+ switch(t.id){
+  case 'old':cfg.old=!cfg.old;LS.set('old',cfg.old);lastHtml='';render();break;
+  case 'vb':mode='bot';newGame([nick(),'電腦'],cfg.subs,cfg.old);render();break;
+  case 'vl':mode='local';newGame(['玩家一','玩家二'],cfg.subs,cfg.old);render();break;
+  case 'seek':startSeek();break;
+  case 'unseek':stopSeek();break;
+  case 'mk':enterRoom('r-'+code4(),'host',false);break;
+  case 'join':{const v=($('#code').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(v.length!==4){flash='房間碼是 4 個字。';lastHtml='';render();break}enterRoom('r-'+v,'guest',false);break}
+  case 'start':if(g.gp){newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}break;
+  case 'again':if(mode==='online')newGame([nick(),g.names[1]],g.subs,g.old,true);else newGame(g.names,g.subs,g.old);changed();break;
+  case 'quit':if(mode==='online')leaveRoom(false);else{mode='home';g=null;C=null;render()}break;
+  case 'cmk':{const ids=shuffle(pool(cfg.subs,cfg.old)).slice(0,N_CH);chalStart('make',ids.map(q=>({q,e:randEff()})),null);break}
+  case 'ctake':{const o=dec($('#ccode').value);if(!o){flash='這串碼讀不出來。要整串貼上，從 QC1. 開始。';lastHtml='';render();break}
+   if(o.r2){C={role:'view',cards:o.cards,opp:o,k:'done',rec:[],chs:[]};mode='chal';render()}else chalStart('take',o.cards,o);break}
+  case 'copy':{const ta=$('#outcode');const v=ta.value;const done=()=>{const m=$('#copied');if(m)m.textContent='已複製'};
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,()=>{ta.select();const m=$('#copied');if(m)m.textContent='已選取，長按複製'});else{ta.select();const m=$('#copied');if(m)m.textContent='已選取，長按複製'}break}
+ }
+});
+setInterval(()=>{
+ const now=Date.now();
+ chalTick(now);
+ if(g&&owner()){let ch=false;ch=eTick(now)||ch;ch=botTick(now)||ch;if(ch)changed()}
+ clock();
+},200);
+
+/* ---------- start ---------- */
+fetch('cards.json').then(r=>r.json()).then(d=>{
+ DATA=d;
+ if(!Array.isArray(cfg.subs))cfg.subs=DATA.map(S=>S.id);
+ cfg.subs=cfg.subs.filter(id=>DATA.some(S=>S.id===id));
+ render();initRoom();
+}).catch(()=>{$('#app').innerHTML='<p class="note">題卡沒有載入成功，重新整理一次試試。</p>'});
+}
+</script>
+</body>
+</html>
