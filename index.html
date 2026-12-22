@@ -215,7 +215,7 @@ let net='wait',room=null,roomState='wait',lobbyPeers=[],seeking=0,mq=null;
 const nick=()=>(cfg.nick||'').trim().slice(0,16)||'同學';
 const clean=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20);
 // several free public servers at once: each message goes through every one that is reachable, so one blocked or down server doesn't matter
-const BROKERS=['wss://mqtt.eclipseprojects.io:443/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],TOPIC='qcardduel-cmu-k7/';
+const BROKERS=['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'],TOPIC='qcardduel-cmu-k7/';
 function initRoom(){
  const isClaude=()=>!!(window.claude&&typeof window.claude.use==='function');
  if(isClaude())return initClaude();
