@@ -149,7 +149,7 @@ let phStart=0;        // local time the current phase began here
 function draw(){if(!H.deck.length)H.deck=shuffle(pool(g.subs,g.old));return {q:H.deck.pop(),e:randEff()}}
 function newGame(names,subs,old,keep){
  const prev=g||{};
- g={st:'play',names,subs,old,gp:keep?prev.gp:undefined,hp:[HP,HP],cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:MATCH,res:null,hist:[],win:null,gid:Date.now()};
+ g={st:'play',names,subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:[HP,HP],cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:MATCH,res:null,hist:[],win:null,gid:Date.now()};
  H={deck:shuffle(pool(subs,old)),end:Date.now()+MATCH};
  for(let p=0;p<2;p++)for(let i=0;i<4;i++)g.hands[p].push(draw());
  phStart=Date.now();
@@ -250,41 +250,85 @@ function peerRoom(peer,name){
  function add(conn){
   const v={conn,presence:{},open:false};conns.set(conn.peer,v);
   conn.on('open',()=>{v.open=true;send(v);fire()});
-  conn.on('data',d=>{try{const m=typeof d==='string'?JSON.parse(d):d;if(m&&m.t==='p'&&m.p&&typeof m.p==='object'){v.presence=m.p;fire()}}catch(e){}});
-  const gone=()=>{if(conns.get(conn.peer)===v){conns.delete(conn.peer);fire()}};
+  v.seen=Date.now();
+  conn.on('data',d=>{v.seen=Date.now();try{const m=typeof d==='string'?JSON.parse(d):d;if(m&&m.t==='p'&&m.p&&typeof m.p==='object'){v.presence=m.p;fire()}}catch(e){}});
+  const gone=()=>{if(conns.get(conn.peer)===v){conns.delete(conn.peer);try{conn.close()}catch(e){}fire()}};
+  v.gone=gone;
   conn.on('close',gone);conn.on('error',gone);
  }
  peer.on('connection',add);
+ // heartbeat: a link that goes quiet is treated as dropped, so the guest can rejoin
+ const hb=setInterval(()=>{if(dead){clearInterval(hb);return}const now=Date.now();conns.forEach(v=>{if(!v.open)return;try{v.conn.send('{"t":"hb"}')}catch(e){}if(now-v.seen>10000)v.gone()})},2000);
  return {name,add,peer,
   presence(patch){const p={...me.presence};for(const k in patch){if(patch[k]===null)delete p[k];else p[k]=patch[k]}me.presence=p;clearTimeout(t);t=setTimeout(()=>conns.forEach(v=>v.open&&send(v)),25);return Promise.resolve()},
   onPeers(h){hs.push(h);setTimeout(fire,0);return()=>{hs=hs.filter(x=>x!==h)}},
-  leave(){dead=true;hs=[];try{peer.destroy()}catch(e){}return Promise.resolve()}};
+  leave(){dead=true;clearInterval(hb);hs=[];try{peer.destroy()}catch(e){}return Promise.resolve()}};
 }
+function keepAlive(p){ // a room host must stay findable even after the phone sleeps or switches apps
+ let dead=false;const again=()=>{if(dead||p.destroyed||!p.disconnected)return;try{p.reconnect()}catch(e){}};
+ p.on('disconnected',()=>setTimeout(again,1500));
+ const iv=setInterval(again,4000);
+ const vis=()=>{if(document.visibilityState==='visible')again()};document.addEventListener('visibilitychange',vis);
+ return ()=>{dead=true;clearInterval(iv);document.removeEventListener('visibilitychange',vis)}}
 async function peerHost(code){
- const p=await mkPeer(PFX+'r-'+code);return peerRoom(p,'r-'+code)}
-async function peerGuest(code){
- const p=await mkPeer();const r=peerRoom(p,'r-'+code);
- const c=p.connect(PFX+'r-'+code,{reliable:true});r.add(c);
- const ok=await new Promise(res=>{c.on('open',()=>res(true));p.on('error',e=>{if(e&&e.type==='peer-unavailable')res(false)});setTimeout(()=>res(false),12000)});
- if(!ok){r.leave();throw {type:'peer-unavailable'}}
- return r}
+ const p=await mkPeer(PFX+'r-'+code);const r=peerRoom(p,'r-'+code);const stop=keepAlive(p);
+ const leave=r.leave;r.leave=()=>{stop();return leave()};return r}
+async function peerGuest(code,tries=1){
+ for(let n=0;n<tries;n++){
+  let p=null;
+  try{
+   p=await mkPeer();const r=peerRoom(p,'r-'+code);
+   const c=p.connect(PFX+'r-'+code,{reliable:true});r.add(c);
+   const ok=await new Promise(res=>{c.on('open',()=>res(true));p.on('error',e=>{if(e&&e.type==='peer-unavailable')res(false)});setTimeout(()=>res(false),15000)});
+   if(ok)return r;
+   r.leave();
+  }catch(e){if(p)try{p.destroy()}catch(_){}}
+  if(n<tries-1)await sleep(1500);
+ }
+ throw {type:'peer-unavailable'}}
+const openWait=(c,ms)=>new Promise(res=>{if(c.open)return res(true);c.on('open',()=>res(true));c.on('close',()=>res(false));c.on('error',()=>res(false));setTimeout(()=>res(false),ms)});
+const sendJ=(c,o)=>{try{c.send(JSON.stringify(o))}catch(e){}};
+const readJ=d=>{try{return typeof d==='string'?JSON.parse(d):d}catch(e){return null}};
+/* Quick match: whoever holds the shared waiting name opens a normal room,
+   tells the newcomer its code over the first link, then gives the name back. */
 async function peerQuick(tok){
  while(seeking===tok){
-  let p=null;
-  try{p=await mkPeer(PFX+'wait')}catch(e){p=null;if(e&&e.type!=='unavailable-id'&&e.type!=='timeout')throw e}
-  if(seeking!==tok){if(p)p.destroy();return null}
-  if(p){ // I am the one waiting
-   const r=peerRoom(p,'m-'+clean(p.id));
-   const got=await new Promise(res=>{p.on('connection',()=>res(true));const iv=setInterval(()=>{if(seeking!==tok){clearInterval(iv);res(false)}},300)});
-   if(!got){r.leave();return null}
-   try{p.disconnect()}catch(e){}   // frees the waiting name; the match keeps running
-   return {r,role:'host'};
+  let w=null;
+  try{w=await mkPeer(PFX+'wait')}catch(e){w=null;if(e&&e.type!=='unavailable-id'&&e.type!=='timeout')throw e}
+  if(seeking!==tok){if(w)w.destroy();return null}
+  if(w){
+   const stop=keepAlive(w);
+   const res=await new Promise(done=>{
+    let busy=false;
+    w.on('connection',async c=>{
+     if(busy){openWait(c,8000).then(ok=>{if(ok){sendJ(c,{t:'busy'});setTimeout(()=>c.close(),500)}});return}
+     busy=true;
+     const ok=await openWait(c,12000);
+     if(!ok||seeking!==tok){busy=false;try{c.close()}catch(e){}return}
+     let r=null,code;
+     for(let k=0;k<3&&!r;k++){code=code4();try{r=await peerHost(code)}catch(e){r=null}}
+     if(!r){busy=false;sendJ(c,{t:'busy'});return}
+     if(seeking!==tok){r.leave();busy=false;sendJ(c,{t:'busy'});return}
+     sendJ(c,{t:'go',code});done({r,code});
+    });
+    const iv=setInterval(()=>{if(seeking!==tok){clearInterval(iv);done(null)}},300);
+   });
+   setTimeout(()=>{stop();try{w.destroy()}catch(e){}},2500); // let the message arrive, then free the name
+   if(!res)return null;
+   return {r:res.r,role:'host',quick:true};
   }
-  const q=await mkPeer();const r=peerRoom(q,'m');
-  const c=q.connect(PFX+'wait',{reliable:true});r.add(c);
-  const ok=await new Promise(res=>{c.on('open',()=>res(true));q.on('error',()=>res(false));setTimeout(()=>res(false),7000)});
-  if(ok&&seeking===tok){r.name='m-'+clean(q.id);return {r,role:'guest'}}
-  r.leave();await sleep(400+Math.random()*1600);
+  // someone is waiting: ask them for a room
+  let q=null;
+  try{
+   q=await mkPeer();
+   const c=q.connect(PFX+'wait',{reliable:true});
+   const code=await new Promise(res=>{let t=setTimeout(()=>res(null),15000);
+    c.on('data',d=>{const m=readJ(d);if(m&&m.t==='go'&&/^[a-z0-9]{4}$/.test(m.code)){clearTimeout(t);res(m.code)}else if(m&&m.t==='busy'){clearTimeout(t);res(null)}});
+    c.on('close',()=>res(null));q.on('error',()=>res(null))});
+   try{q.destroy()}catch(e){}
+   if(code&&seeking===tok){const r=await peerGuest(code,4);return {r,role:'guest',quick:true}}
+  }catch(e){if(q)try{q.destroy()}catch(_){}}
+  await sleep(500+Math.random()*1500);
  }
  return null}
 /* Claude side: lobby pairing */
@@ -306,10 +350,10 @@ async function enterRoom(name,role,quick,ready){
    if(net==='claude')gr=await room.join(name);
    else{const code=name.slice(2);gr=role==='host'?await peerHost(code):await peerGuest(code)}
   }
-  flash='';O={gr,name:gr.name||name,role,quick,me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
+  flash='';O={gr,name:gr.name||name,role,quick,tok:Math.random().toString(36).slice(2,12),me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
   mode='online';g=null;pending=null;
   if(role==='host'){g={st:'wait',names:[nick(),''],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
-  else gr.presence({nick:nick(),role:'guest'}).catch(()=>{});
+  else gr.presence({nick:nick(),role:'guest',tok:O.tok}).catch(()=>{});
   gr.onPeers(onRoom,()=>{if(O)O.gone=true;render()});
   render();
   if(quick&&net==='claude')setTimeout(()=>{if(O&&O.gr===gr&&(!g||g.st==='wait')&&!O.peers.some(p=>!p.isMe&&p.kind==='viewer')){leaveRoom(true)}},12000);
@@ -324,14 +368,16 @@ function onRoom(ch){
  const ps=ch.peers.filter(p=>p.kind==='viewer');O.peers=ps;O.me=myPeer(ch.peers)||O.me;
  if(O.role==='host'){
   let gp=g.gp&&ps.find(p=>p.peer===g.gp);
-  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';publish()}
+  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.gtok=gp?gp.presence.tok:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';publish()}
+  if(!gp&&g.st!=='wait'&&g.gtok){gp=ps.find(p=>!p.isMe&&p.presence?.role==='guest'&&p.presence?.tok===g.gtok);if(gp){g.gp=gp.peer;publish()}}
   O.gone=g.st!=='wait'&&!gp;
   const a=gp?.presence?.act;
   if(a&&a.n>O.last){O.last=a.n;if(a.ph===g.ph.id&&(a.t==='pick'?ePick(1,a.v):eAns(1,a.v)))publish()}
   render();
  }else{
   const hp=ps.find(p=>p.presence?.role==='host'&&p.presence?.g);
-  O.gone=!hp&&!!O.lastG;
+  O.gone=!!O.lastG&&(net==='peer'?!ps.some(p=>!p.isMe):!hp);
+  if(O.gone&&!O.rejoining)rejoin();
   if(hp&&hp.presence.g!==O.lastG){
    const ng=hp.presence.g;O.lastG=ng;
    if(!g||ng.ph?.id!==g.ph?.id||ng.gid!==g.gid){phStart=Date.now();pending=null}
@@ -339,6 +385,13 @@ function onRoom(ch){
   }
   render();
  }}
+async function rejoin(){
+ if(!O||O.rejoining||net!=='peer'||!O.name.startsWith('r-'))return;
+ const me=O,code=O.name.slice(2),old=O.gr;O.rejoining=true;render();
+ try{const r=await peerGuest(code,20);
+  if(O!==me){r.leave();return}
+  old.leave().catch(()=>{});O.gr=r;r.presence({nick:nick(),role:'guest',tok:O.tok}).catch(()=>{});r.onPeers(onRoom)}catch(e){}
+ if(O===me){O.rejoining=false;render()}}
 function leaveRoom(retry){
  if(O?.gr)O.gr.leave().catch(()=>{});O=null;g=null;mode='home';
  if(retry){startSeek();return}
@@ -481,7 +534,7 @@ function vBattle(){
  const hand=g.hands[handOwner]||[];
  const title=mode==='bot'?'對電腦練習':local?'同一台雙人':(me===null?'觀戰中':'線上對戰');
  return `<div class="top"><h3>${title}</h3><button class="btn sm" id="quit">離開</button></div>
- ${O?.gone?`<div class="panel" role="status">對手離開了。可以按「離開」回首頁再配對。</div>`:''}
+ ${O?.gone?`<div class="panel" role="status">${O.rejoining?'連線中斷，正在重新連線…':O.role==='host'?'對手斷線了。他重新連上就會接著打，也可以按「離開」。':'房主離開了，可以按「離開」回首頁。'}</div>`:''}
  ${plBar(opp,false)}
  <div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div></div>
  <div class="stage">${vStage(me)}</div>
