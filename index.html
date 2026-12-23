@@ -309,7 +309,7 @@ function eAns(p,ch){
  g.res={ch,ok,dd,main,healed,notes};g.hist.push({q:c.q,e:c.e,d,ch,ok});
  if(g.hist.length>20)g.hist.shift();
  phase('rev',{c,dur:T_REV+(notes.length?1000:0)});return true}
-function finish(){g.st='over';setTimeout(()=>{if(mode==='stage'&&g&&!g.wr&&g.win===0&&g.lv>stageBest())LS.set('stage',g.lv)},0);const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
+function finish(){g.st='over';g.sh=[0,0];g.psn=[0,0];setTimeout(()=>{if(mode==='stage'&&g&&!g.wr&&g.win===0&&g.lv>stageBest())LS.set('stage',g.lv)},0);const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
 function eTick(now){
  if(!g||g.st!=='play')return false;
  const el=now-phStart,k=g.ph.k;
@@ -431,10 +431,10 @@ function mqttNet(client,myId){
  client.on('connect',()=>rooms.forEach(r=>r.resub()));
  function mk(name){
   const me={peer:myId,isMe:true,sameTab:true,kind:'viewer',guest:false,by:null,presence:{},updatedAt:Date.now()};
-  const others=new Map(),byes=new Map();let hs=[],snap=Object.freeze([me]),t=null,dead=false;
+  const others=new Map(),byes=new Map(),seqs=new Map();let seq=0,hs=[],snap=Object.freeze([me]),t=null,dead=false;
   const topic=TOPIC+name+'/'+myId;
   const fire=()=>{if(dead)return;snap=Object.freeze([me,...[...others.values()].map(v=>v.p)]);hs.forEach(h=>{try{h({peers:snap,joined:[],left:[],updated:[]})}catch(e){console.error(e)}})};
-  const pub=()=>{if(!dead&&client.connected)client.publish(topic,JSON.stringify({p:me.presence}))};
+  const pub=()=>{if(!dead&&client.connected)client.publish(topic,JSON.stringify({p:me.presence,s:++seq}))};
   // everyone re-sends their whole state every 2 s: a lost message heals itself, and silence means gone
   const beat=setInterval(()=>{pub();const now=Date.now();let ch=false;others.forEach((v,id)=>{if(now-v.seen>9000){others.delete(id);ch=true}});if(ch)fire()},2000);
   const r={name,
@@ -442,6 +442,7 @@ function mqttNet(client,myId){
     if(m.bye){byes.set(id,Date.now());if(others.delete(id))fire();return}
     if(!m.p||typeof m.p!=='object')return;
     if(Date.now()-(byes.get(id)||0)<5000)return; // a late copy from another server
+    if(typeof m.s==='number'){if(m.s<=(seqs.get(id)||0))return;seqs.set(id,m.s)} // an older copy that arrived late through the slower server
     const isNew=!others.has(id);
     others.set(id,{seen:Date.now(),p:{peer:id,isMe:false,sameTab:false,kind:'viewer',guest:false,by:null,presence:m.p,updatedAt:Date.now()}});
     if(isNew)pub();
@@ -515,6 +516,7 @@ function onRoom(ch){
   O.gone=!!O.lastG&&!hp;
   if(hp&&hp.presence.g!==O.lastG){
    const ng=hp.presence.g;O.lastG=ng;
+   if(g&&g.gid&&(ng.gid<g.gid||(ng.gid===g.gid&&(ng.ph?.id||0)<(g.ph?.id||0)))){render();return} // stale copy of an earlier game or turn
    if(!g||ng.ph?.id!==g.ph?.id||ng.gid!==g.gid){phStart=Date.now();pending=null}
    g=ng;
   }
