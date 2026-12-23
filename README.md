@@ -18,3 +18,9 @@
 1. Settings → General 最下方 Danger Zone → Change visibility → Public。
 2. Settings → Pages → Build and deployment 的 Source 選 **Deploy from a branch**，Branch 選 `main`、資料夾 `/ (root)`，按 Save。
 3. 等一兩分鐘，網址是 https://gt940811.github.io/qcard-duel/
+
+## 安全設定與更新方式
+
+- 這裡的 `index.html` 和 `app.js` 是從專案資料夾的單一檔 `index.html` 用 `build_github.py` 產生的：遊戲程式放在 `app.js`，網頁加了內容安全政策（只執行自己的程式、只連自己的網站和兩台 MQTT 伺服器）。要改遊戲請改單一檔再重新產生，不要直接在這裡的 `index.html` 加內嵌程式，會被安全政策擋掉。
+- 線上房間的訊息用房間碼（快速配對則用雙方交換的金鑰）加密，頻道名稱是雜湊值，看不出房間碼。
+- 客人收到的遊戲狀態會逐欄檢查格式，房主只認最先出現的那一位。
