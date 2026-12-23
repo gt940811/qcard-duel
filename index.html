@@ -982,6 +982,7 @@ function pxLoop(now){const x=PX.x;if(!x){PX.raf=0;return}const dt=Math.min(40,no
  const ps=PX.ps;for(let i=ps.length-1;i>=0;i--){const p=ps[i];if(p.delay>0){p.delay-=dt;continue}p.t+=dt;if(p.t>=p.life){ps.splice(i,1);continue}
   const u=p.t/p.life;p.px=p.x;p.py=p.y;
   if(p.path){const P=p.path,e=p.ease?p.ease(u):u,m=1-e;p.x=m*m*P[0]+2*m*e*P[2]+e*e*P[4];p.y=m*m*P[1]+2*m*e*P[3]+e*e*P[5]}
+  else if(p.orb){const O=p.orb,e=easeSS(u),cx=O[0]+(O[2]-O[0])*e,cy=O[1]+(O[3]-O[1])*e,a=p.ph+u*p.spin,r=p.r*(1-u*.6);p.x=cx+Math.cos(a)*r;p.y=cy+Math.sin(a)*r*.6}
   else{const k=Math.pow(p.dr,f);p.vx=p.vx*k+(p.wob?Math.sin((p.t+p.ph)/140)*p.wob*f:0);p.vy=p.vy*k+p.g*f;p.x+=p.vx*f;p.y+=p.vy*f}
   p.rot+=p.vr*f;
   let al=p.a*(p.fi&&u<p.fi?u/p.fi:1)*(u>p.fo?1-(u-p.fo)/(1-p.fo):1);const s=p.s2!=null?p.s+(p.s2-p.s)*(p.se?p.se(u):u):p.s;if(al<=0||s<=0)continue;
@@ -1009,6 +1010,12 @@ function pxLoop(now){const x=PX.x;if(!x){PX.raf=0;return}const dt=Math.min(40,no
   else if(p.k==='zap'){x.setTransform(d,0,0,d,0,0);const A=p.A,B=p.B,n=9,pts=[[A.x,A.y]];const L=Math.hypot(B.x-A.x,B.y-A.y),nx=-(B.y-A.y)/L,ny=(B.x-A.x)/L;
    for(let k=1;k<n;k++){const t=k/n,j=rnd(-1,1)*Math.min(46,L*.12);pts.push([A.x+(B.x-A.x)*t+nx*j,A.y+(B.y-A.y)*t+ny*j])}pts.push([B.x,B.y]);x.lineJoin='round';
    for(const [lw,a2,col] of [[s*3,.25,p.c],[s,1,p.c],[s*.4,1,'#fff']]){x.globalAlpha=al*a2;x.strokeStyle=col;x.lineWidth=lw;x.beginPath();pts.forEach((q,k)=>k?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke()}}
+  else if(p.k==='hexdisc'){x.rotate(p.rot);hexPath(x,0,s,0);x.fillStyle=p.c;x.globalAlpha=al*.3;x.fill();x.globalAlpha=al;x.strokeStyle=p.c;x.lineWidth=3;x.stroke();x.strokeStyle='#fff';x.lineWidth=1.4;hexPath(x,0,s*.55,0);x.stroke();x.globalAlpha=al*.25;x.lineWidth=s*.5;x.strokeStyle=p.c;hexPath(x,0,s*1.15,0);x.stroke()}
+  else if(p.k==='line'){x.rotate(p.ang);const e=easeOut(Math.min(1,u*2.2)),L=p.L;x.lineCap='round';for(const [lw,a2,col] of [[s*2.6,.3,p.c],[s,1,p.c],[s*.35,1,'#fff']]){x.globalAlpha=al*a2;x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(-L/2,0);x.lineTo(-L/2+L*e,0);x.stroke()}}
+  else if(p.k==='beam'){x.setTransform(d,0,0,d,0,0);const e=easeIn(Math.min(1,u*1.4)),A=p.A,B=p.B,X=A.x+(B.x-A.x)*e,Y=A.y+(B.y-A.y)*e,b=Math.max(0,e-.35);x.lineCap='round';
+   for(const [lw,a2,col] of [[s*3,.25,p.c],[s,1,p.c],[s*.35,1,'#fff']]){x.globalAlpha=al*a2;x.strokeStyle=col;x.lineWidth=lw;x.beginPath();x.moveTo(A.x+(B.x-A.x)*b,A.y+(B.y-A.y)*b);x.lineTo(X,Y);x.stroke()}
+   x.globalAlpha=al;x.fillStyle='#fff';x.beginPath();x.arc(X,Y,s*1.2,0,TAU);x.fill()}
+  else if(p.k==='card'){x.rotate(p.rot);x.globalCompositeOperation='source-over';x.fillStyle='#f4ede1';x.strokeStyle=p.c;x.lineWidth=1.6;x.beginPath();x.rect(-s*.35,-s*.5,s*.7,s);x.fill();x.stroke();x.fillStyle=p.c;x.globalAlpha=al*.7;x.fillRect(-s*.2,-s*.32,s*.4,s*.12)}
   else if(p.k==='conf'){x.rotate(p.rot);x.scale(Math.cos(p.t/90+p.ph),1);x.fillStyle=p.c;x.fillRect(-s/2,-s/4,s,s/2)}
  }
  x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.globalCompositeOperation='source-over';
@@ -1062,9 +1069,15 @@ function windUp(e,aEl,A,D,T){
   if(!RM.matches){const top=Math.min(S.y,D.y)-200;px({k:'flask',x:0,y:0,path:[S.x,S.y,(S.x+D.x)/2,top,D.x,D.y],ease:u=>u,s:12,vr:.28*sg,life:T,c:PC.poison,fo:.97});
    for(let i=0;i<PN(T/16);i++){const t=i/PN(T/16),m=1-t,x=m*m*S.x+2*m*t*(S.x+D.x)/2+t*t*D.x,y=m*m*S.y+2*m*t*top+t*t*D.y;px({k:'dot',x,y,vy:rnd(.3,1.4),g:.06,s:rnd(1.5,3.2),s2:0,life:rnd(300,500),c:PC.poison,delay:t*T})}}
   avMove(aEl,[{transform:'rotate(0) scale(1)'},{transform:`rotate(${-25*sg}deg) scale(1.3)`,offset:.3},{transform:`rotate(${20*sg}deg) scale(1.2)`,offset:.55},{transform:'rotate(0) scale(1)'}],T+200,0)}
- else{ // energy orb
-  if(!RM.matches)pxComet(S,D,T,PC[e]||'#fff',0);
-  avMove(aEl,[{transform:'scale(1)'},{transform:'scale(1.3)',offset:.3},{transform:'scale(1)'}],T+200,0)}
+ else if(e==='shield'){ // spinning hex disc, and a shield grows on the attacker
+  pulse(PC.shield);if(!RM.matches){px({k:'hexdisc',x:0,y:0,path:[S.x,S.y,(S.x+D.x)/2+sg*50,(S.y+D.y)/2,D.x,D.y],ease:easeIn,s:22,vr:.35,life:T,c:PC.shield,fo:.97,delay:60});pxHex(S.x,S.y,48,PC.shield);
+   for(let i=0;i<PN(14);i++){const t=i/PN(14),e2=easeIn(t);px({k:'hex',x:S.x+dx*e2,y:S.y+dy*e2,s:5,s2:0,rot:rnd(0,1),life:380,c:PC.shield,delay:60+t*T})}}}
+ else if(e==='elim'){ // a beam shoots across, then crosses the target out
+  pulse(PC.elim);if(!RM.matches){px({k:'beam',x:0,y:0,A:S,B:D,s:4,life:T+120,c:'#ff8a6a',fo:.75});pxSparks(S.x,S.y,['#fff','#ff8a6a'],10,5,{g:0})}}
+ else if(e==='swap'){ // a purple vortex carrying cards
+  pulse(PC.swap);if(!RM.matches){const O=[S.x,S.y,D.x,D.y];for(let i=0;i<PN(26);i++)px({k:'dot',x:S.x,y:S.y,orb:O,r:rnd(20,46),ph:rnd(0,TAU),spin:rnd(9,13),s:rnd(1.8,3.6),life:T,c:i%3?PC.swap:'#fff',fo:.85,delay:rnd(0,60)});
+   for(let i=0;i<4;i++)px({k:'card',x:S.x,y:S.y,orb:O,r:34,ph:i*TAU/4,spin:11,s:20,vr:.25,life:T,c:PC.swap,fo:.9})}}
+ else{ if(!RM.matches)pxComet(S,D,T,PC[e]||'#fff',0);pulse('#fff')}
 }
 /* hooks onto the existing DOM effects */
 {const _att=fxAttack;fxAttack=function(e,aEl,dEl,ok,iTake,dA,dD){_att.apply(this,arguments);if(!aEl||!dEl||RM.matches)return;
@@ -1077,6 +1090,10 @@ function windUp(e,aEl,A,D,T){
   else if(e==='quick'){pxSparks(D.x,D.y,[PC.quick,'#fff'],40,16,{g:.05});pxShock(D.x,D.y,PC.quick,140,4);setTimeout(()=>{pxSparks(D.x+30,D.y,[PC.quick,'#fff'],26,13,{g:.05});pxGlow(D.x,D.y,PC.quick,18,4)},180)}
   else if(e==='poison'){for(let i=0;i<PN(30);i++){const a=rnd(Math.PI*1.1,Math.PI*1.9),v=rnd(3,9);px({k:'dot',x:D.x,y:D.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:.32,dr:.98,s:rnd(2,4.5),life:rnd(700,1100),c:PC.poison})}pxBubbles(box(dEl),PC.poison,18);pxSmoke(D.x,D.y,8,'#2f5a2a')}
   else if(e==='drain'){pxSparks(D.x,D.y,[PC.drain,'#fff'],20,10);pxShock(D.x,D.y,PC.drain,120,5);pxStream(D,A,PC.drain,30,120);setTimeout(()=>{pxPlus(box(aEl),PC.heal,12);pxShock(A.x,A.y,PC.heal,110,4)},1000)}
+  else if(e==='shield'){pxShock(D.x,D.y,PC.shield,140,6);pxDebris(D.x,D.y,[PC.shield,'#dff2ff','#fff'],18,10);pxSparks(D.x,D.y,[PC.shield,'#fff'],20,10);pxHex(A.x,A.y,60,PC.shield,200)}
+  else if(e==='elim'){px({k:'line',x:D.x,y:D.y,ang:.75,L:180,s:7,life:600,c:'#ff6a4a',fo:.6});px({k:'line',x:D.x,y:D.y,ang:-.75+Math.PI,L:180,s:7,life:600,c:'#ff6a4a',fo:.6,delay:130});
+   pxDebris(D.x,D.y,['#f4ede1','#e8dcc8','#d8ccb8'],16,9);pxSparks(D.x,D.y,['#ff8a6a','#fff'],18,10)}
+  else if(e==='swap'){pxShock(D.x,D.y,PC.swap,150,6);pxConverge(D.x,D.y,[PC.swap,'#fff'],28,120,420);for(let i=0;i<PN(8);i++){const a=rnd(0,TAU),v=rnd(4,9);px({k:'card',x:D.x,y:D.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,g:.25,dr:.97,vr:rnd(-.3,.3),s:16,life:900,c:PC.swap})}}
   else{pxSparks(D.x,D.y,[c,'#fff'],24,11);pxShock(D.x,D.y,c,130,5)}
   if(dD>=12){pxShock(D.x,D.y,'#fff',240,11,60);pxGlow(D.x,D.y,'#fff',20,7)}
   if(iTake)pxSparks(innerWidth/2,innerHeight,[PC.red,PC.gold],20,12,{dir:-Math.PI/2,spread:.9})
