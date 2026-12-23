@@ -209,7 +209,7 @@ const EFF={
 };
 const L='ABCDE';
 /* ---------- stage mode: 20 levels, the computer gets tougher each level ---------- */
-const STAGES=['見習生','實習醫學生','小考出題者','助教','期中考魔王','住院醫師','總醫師','病理切片判讀者','藥理機轉狂','整合考前哨','主治醫師','組織學名偵探','生理數據控','臨診問診王','國考守門人','科主任','教學部長','醫學院院長','考古題之神','整合考終極魔王'];
+const STAGES=['史萊姆細菌','葡萄球菌','大腸桿菌','流感病毒','結核巨獸','黴菌魔像','寄生蟲群','自由基幽靈','血栓守衛','腫瘤巨人','抗藥性細菌','內毒素術士','自體免疫騎士','細胞激素風暴','敗血症暴君','普利昂幽影','轉移癌軍團','超級細菌王','細胞凋亡死神','考古題終極魔王'];
 function stageCfg(n){const boss=n%5===0;return {n,name:STAGES[n-1],boss,hp:24+(n-1)+(boss?6:0),acc:Math.min(.8,.35+(n-1)*.019+(boss?.04:0)),pick:[Math.max(700,2600-n*90),Math.max(1500,4400-n*120)],ans:[Math.max(1500,5000-n*150),Math.max(3000,11000-n*350)],heavy:Math.min(.85,.15+n*.035)}}
 const stageBest=()=>Math.max(0,Math.min(20,LS.get('stage',0)|0));
 let DATA=[];
