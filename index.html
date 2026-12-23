@@ -165,6 +165,17 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #fx .hammer svg{width:100%;height:100%;stroke-width:1.4}
 #fx .shield{width:150px;height:150px;margin:-75px 0 0 -75px;color:var(--ok);filter:drop-shadow(0 0 24px rgba(134,214,191,.9))}
 #fx .shield svg{width:100%;height:100%;stroke-width:1.4}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stg{min-height:96px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg2);display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;padding:10px 12px;text-align:start;gap:4px}
+.stg b{font-family:"Noto Serif TC",serif;font-size:22px;line-height:1}
+.stg span{font-size:13px;color:var(--mute)}
+.stg.done{border-color:var(--ok)}
+.stg.done b::after{content:" ✓";color:var(--ok);font-size:16px}
+.stg.next{background:var(--ink);color:var(--cink);border-color:var(--ink);animation:breathe 1.8s ease-in-out infinite}
+.stg.next span{color:var(--cink);opacity:.75}
+.stg.boss{border-width:2.5px}
+.stg:disabled{opacity:.35;cursor:not-allowed}
+@media(max-width:700px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){#fx{display:none}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -197,6 +208,10 @@ const EFF={
  quick:{n:'速攻',d:'只給 8 秒，答錯扣 10 血',w:15,dmg:10,back:3}
 };
 const L='ABCDE';
+/* ---------- stage mode: 20 levels, the computer gets tougher each level ---------- */
+const STAGES=['見習生','實習醫學生','小考出題者','助教','期中考魔王','住院醫師','總醫師','病理切片判讀者','藥理機轉狂','整合考前哨','主治醫師','組織學名偵探','生理數據控','臨診問診王','國考守門人','科主任','教學部長','醫學院院長','考古題之神','整合考終極魔王'];
+function stageCfg(n){const boss=n%5===0;return {n,name:STAGES[n-1],boss,hp:24+(n-1)+(boss?6:0),acc:Math.min(.8,.35+(n-1)*.019+(boss?.04:0)),pick:[Math.max(700,2600-n*90),Math.max(1500,4400-n*120)],ans:[Math.max(1500,5000-n*150),Math.max(3000,11000-n*350)],heavy:Math.min(.85,.15+n*.035)}}
+const stageBest=()=>Math.max(0,Math.min(20,LS.get('stage',0)|0));
 let DATA=[];
 const cfg={nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
 
@@ -210,26 +225,28 @@ function randEff(){let r=Math.random()*100;for(const k in EFF){if((r-=EFF[k].w)<
 let g=null;           // shared, published state
 let H=null;           // owner-only: deck, match end, phase start
 let phStart=0;        // local time the current phase began here
+const mx=p=>(g&&g.max?g.max[p]:HP);
 function draw(){if(!H.deck.length)H.deck=shuffle(pool(g.subs,g.old));return {q:H.deck.pop(),e:randEff()}}
-function newGame(names,subs,old,keep){
+function newGame(names,subs,old,keep,opt){
+ opt=opt||{};
  const prev=g||{};
- g={st:'play',names,subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:[HP,HP],cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:MATCH,res:null,hist:[],win:null,gid:Date.now()};
- H={deck:shuffle(pool(subs,old)),end:Date.now()+MATCH};
+ g={st:'play',names,subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:opt.max?opt.max.slice():[HP,HP],max:opt.max?opt.max.slice():[HP,HP],lv:opt.lv||0,noClock:!!opt.noClock,cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:opt.noClock?0:MATCH,res:null,hist:[],win:null,gid:Date.now()};
+ H={deck:shuffle(pool(subs,old)),end:opt.noClock?Infinity:Date.now()+MATCH};
  for(let p=0;p<2;p++)for(let i=0;i<4;i++)g.hands[p].push(draw());
  phStart=Date.now();
 }
-function phase(k,o={}){const now=Date.now();g.ph={id:g.ph.id+1,k,a:o.a??g.ph.a,c:o.c??null,dur:o.dur};g.left=Math.max(0,H.end-now);phStart=now}
+function phase(k,o={}){const now=Date.now();g.ph={id:g.ph.id+1,k,a:o.a??g.ph.a,c:o.c??null,dur:o.dur};g.left=g.noClock?0:Math.max(0,H.end-now);phStart=now}
 function ePick(p,i){if(g.st!=='play'||g.ph.k!=='pick'||p!==g.ph.a)return false;const h=g.hands[p];if(!h[i])return false;const c=h.splice(i,1)[0];phase('ans',{c,dur:c.e==='quick'?T_QUICK:T_ANS});return true}
 function eAns(p,ch){
  if(g.st!=='play'||g.ph.k!=='ans'||p!==1-g.ph.a)return false;
  const a=g.ph.a,d=1-a,c=g.ph.c,q=getQ(c.q),E=EFF[c.e],ok=!!q&&q.k.includes(ch);
  const dd=[0,0];
- if(ok){dd[a]=-Math.min(g.hp[a],E.back)}else{dd[d]=-Math.min(g.hp[d],E.dmg);if(E.heal)dd[a]=Math.min(HP-g.hp[a],E.heal)}
+ if(ok){dd[a]=-Math.min(g.hp[a],E.back)}else{dd[d]=-Math.min(g.hp[d],E.dmg);if(E.heal)dd[a]=Math.min(mx(a)-g.hp[a],E.heal)}
  g.hp[0]+=dd[0];g.hp[1]+=dd[1];g.tot[d]++;if(ok)g.cor[d]++;
  g.res={ch,ok,dd};g.hist.push({q:c.q,e:c.e,d,ch,ok});
  if(g.hist.length>14)g.hist.shift();
  phase('rev',{c,dur:T_REV});return true}
-function finish(){g.st='over';const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
+function finish(){g.st='over';setTimeout(()=>{if(mode==='stage'&&g&&g.win===0&&g.lv>stageBest())LS.set('stage',g.lv)},0);const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
 function eTick(now){
  if(!g||g.st!=='play')return false;
  const el=now-phStart,k=g.ph.k;
@@ -246,18 +263,19 @@ function eTick(now){
 /* ---------- bot ---------- */
 let bot={};
 function botTick(now){
- if(mode!=='bot'||!g||g.st!=='play')return false;
- const ph=g.ph;if(bot.id!==ph.id){bot={id:ph.id,t:now+(ph.k==='pick'?1200+Math.random()*1800:2500+Math.random()*(ph.dur===T_QUICK?4000:8000))}}
+ if(mode!=='stage'||!g||g.st!=='play')return false;
+ const S=stageCfg(g.lv||1),ph=g.ph;
+ if(bot.id!==ph.id){const r=ph.k==='pick'?S.pick:S.ans;let t=r[0]+Math.random()*(r[1]-r[0]);if(ph.dur===T_QUICK)t=Math.min(t,T_QUICK*.4+Math.random()*T_QUICK*.5);bot={id:ph.id,t:now+t}}
  if(now<bot.t)return false;
- if(ph.k==='pick'&&ph.a===1){const h=g.hands[1];let i=h.findIndex(c=>c.e==='heavy');if(i<0||Math.random()<.4)i=Math.random()*h.length|0;return ePick(1,i)}
- if(ph.k==='ans'&&ph.a===0){const q=getQ(ph.c.q);let ch;if(Math.random()<.6)ch=q.k[0];else{const w=q.o.map((_,i)=>i).filter(i=>!q.k.includes(i));ch=w[Math.random()*w.length|0]}return eAns(1,ch)}
+ if(ph.k==='pick'&&ph.a===1){const h=g.hands[1];let i=-1;if(Math.random()<S.heavy){i=h.findIndex(c=>c.e==='heavy');if(i<0)i=h.findIndex(c=>c.e==='drain'||c.e==='quick')}if(i<0)i=Math.random()*h.length|0;return ePick(1,i)}
+ if(ph.k==='ans'&&ph.a===0){const q=getQ(ph.c.q);let ch;if(Math.random()<S.acc)ch=q.k[0];else{const w=q.o.map((_,i)=>i).filter(i=>!q.k.includes(i));ch=w[Math.random()*w.length|0]}return eAns(1,ch)}
  return false}
 
 /* ---------- modes ---------- */
 let mode='home';      // home | bot | local | online
 let O=null;           // online session
 let pending=null;     // guest's sent choice awaiting the host
-const owner=()=>mode==='bot'||mode==='local'||(mode==='online'&&O?.role==='host');
+const owner=()=>mode==='stage'||mode==='local'||(mode==='online'&&O?.role==='host');
 function meIdx(){if(mode==='online')return O.role==='host'?0:(g&&g.gp===O.me?1:null);return 0}
 function act(t,v){
  if(!g)return;
@@ -267,6 +285,7 @@ function act(t,v){
  }else if(mode==='online'&&meIdx()===1){
   O.n++;pending={ph:g.ph.id,t,v,at:Date.now()};O.gr.presence({act:{n:O.n,t,v,ph:g.ph.id}}).catch(()=>{});render()
  }}
+function startStage(n){const S=stageCfg(n);mode='stage';bot={};newGame([nick(),S.name],cfg.subs,cfg.old,false,{max:[HP,S.hp],lv:n,noClock:true});lastHtml='';render()}
 function changed(){if(mode==='online'&&O?.role==='host')publish();render()}
 function publish(){if(O?.gr)O.gr.presence({g,nick:cfg.nick||'房主',role:'host'}).catch(()=>{})}
 
@@ -558,7 +577,7 @@ function fxAttack(e,aEl,dEl,ok,iTake,dA,dD){
 function hpAnim(){
  document.querySelectorAll('.hp[data-from]').forEach(h=>{
   const f=+h.dataset.from,t=+h.dataset.to;if(f===t||!h.firstElementChild||!h.firstElementChild.animate)return;
-  const w=v=>(v/HP*100)+'%',ghost=h.children[0],bar=h.children[1];
+  const M=+h.dataset.max||HP,w=v=>(v/M*100)+'%',ghost=h.children[0],bar=h.children[1];
   bar.animate([{width:w(f)},{width:w(t)}],{duration:350,delay:450,easing:'ease-out',fill:'forwards'});
   ghost.animate([{width:w(f)},{width:w(t)}],{duration:700,delay:1050,easing:'ease-in-out',fill:'forwards'});
  })}
@@ -566,7 +585,7 @@ function fxCheck(){
  hpAnim();
  if(RM.matches)return;
  if(mode==='chal'){if(C&&C.k==='ans'&&once('fxc'+C.t0s+'-'+C.i))fxPlay(C.cards[C.i],true);return}
- if(!g||!g.ph||(mode!=='bot'&&mode!=='local'&&mode!=='online'))return;
+ if(!g||!g.ph||(mode!=='stage'&&mode!=='local'&&mode!=='online'))return;
  const ph=g.ph,me=meIdx(),view=me===null?0:me;
  if(ph.k==='ans'&&ph.c&&once('fxp'+g.gid+'-'+ph.id))fxPlay(ph.c,ph.a!==view);
  if(ph.k==='rev'&&g.res&&ph.c&&once('fxa'+g.gid+'-'+ph.id)){
@@ -606,8 +625,8 @@ function vHome(){
  <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
  <div class="row" style="margin-top:10px"><input class="code" id="code" maxlength="4" placeholder="房間碼" autocomplete="off" aria-label="房間碼" style="min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px"><button class="btn" id="join" data-net>加入</button></div>
  <p class="note" id="rs"></p></div>
- <div><h2>自己練</h2><div class="row"><button class="btn" id="vb" ${n?'':'disabled'}>${ic('bot')}對電腦</button><button class="btn" id="vl" ${n?'':'disabled'}>${ic('two')}同一台雙人</button></div>
- <p class="note">對電腦：它大約六成答對。同一台雙人：輪流拿手機，出牌的人看得到正解。</p></div></div></div>
+ <div><h2>自己練</h2><div class="row"><button class="btn" id="vb" ${n?'':'disabled'}>${ic('bot')}關卡模式 ${stageBest()}/20</button><button class="btn" id="vl" ${n?'':'disabled'}>${ic('two')}同一台雙人</button></div>
+ <p class="note">關卡模式：一關一關打電腦，不限時，把對手打到 0 血才過關，越後面越強。同一台雙人：輪流拿手機，出牌的人看得到正解。</p></div></div></div>
  <div class="panel"><h2>挑戰碼對戰</h2><p class="note">不用連線也不用登入。你打一副 ${N_CH} 張的牌，拿到挑戰碼傳給同學；他打同一副，每張卡比誰答對、誰比較快，效果照卡牌算。他打完的回傳碼貼回這裡，你也看得到結果。</p>
  <div class="row"><button class="btn main" id="cmk" ${n?'':'disabled'}>${ic('cards')}出一份挑戰</button></div>
  <label class="field" style="margin-top:12px"><span>貼上挑戰碼或回傳碼</span><textarea id="ccode" rows="2" autocomplete="off" placeholder="QC1. 開頭的一串字" style="font:14px/1.4 monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:10px;resize:vertical"></textarea></label>
@@ -624,7 +643,7 @@ function plBar(p,me){
  const d=g.res&&g.ph.k==='rev'?g.res.dd[p]:0;
  const fx=d&&once('hp'+g.gid+g.ph.id+'-'+p)?(d<0?' hit':' heal'):'';
  const hk=g.gid+'-'+p,from=hpShown[hk]??g.hp[p];hpShown[hk]=g.hp[p];
- return `<div class="pl${turn?' turn':''}${fx}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=15?' low':''}" data-from="${from}" data-to="${g.hp[p]}"><b style="width:${from/HP*100}%"></b><i style="width:${from/HP*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
+ return `<div class="pl${turn?' turn':''}${fx}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span><div class="hp${g.hp[p]<=mx(p)*.3?' low':''}" data-from="${from}" data-to="${g.hp[p]}" data-max="${mx(p)}"><b style="width:${from/mx(p)*100}%"></b><i style="width:${from/mx(p)*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
 function card(c,i,can,own){const q=getQ(c.q),E=EFF[c.e],nw=once('hc'+(g&&g.gid)+own+c.q+c.e);return `<button class="hc${nw?' new':''}" style="--i:${i}" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${esc(q?.sub)}</span><span class="p">${esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
 function optsHtml(q,o){return `<div class="opts${o.fade?' new':''}">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key'+(o.anim?' new':'');if(o.bad===i)cl+=' bad'+(o.anim?' new':'');if(o.mine===i)cl+=' mine';return `<button class="opt${cl}" data-ans="${i}" ${o.can?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
 function vStage(me){
@@ -654,7 +673,7 @@ function vBattle(){
  const handOwner=local?g.ph.a:view;
  const canPick=g.st==='play'&&g.ph.k==='pick'&&(local||(me!==null&&g.ph.a===me))&&!(pending&&pending.ph===g.ph.id);
  const hand=g.hands[handOwner]||[];
- const title=mode==='bot'?'對電腦練習':local?'同一台雙人':(me===null?'觀戰中':'線上對戰');
+ const title=mode==='stage'?`第 ${g.lv} 關・${esc(stageCfg(g.lv).name)}`:local?'同一台雙人':(me===null?'觀戰中':'線上對戰');
  return `<div class="top"><h3>${title}</h3><button class="btn sm" id="quit">離開</button></div>
  ${O?.gone?`<div class="panel" role="status">${O.role==='host'?'對手斷線了。他重新連上就會接著打，也可以按「離開」。':'和房主的連線斷了，正在等他回來，也可以按「離開」。'}</div>`:''}
  ${plBar(opp,false)}
@@ -663,6 +682,12 @@ function vBattle(){
  ${mode==='online'?'<p class="note" id="nl" style="margin:8px 0 0"></p>':''}
  <div style="margin-top:12px">${plBar(view,me!==null&&!local)}</div>
  ${me===null&&!local?'':`<p class="note" style="margin:10px 0 0">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}
+function vStages(){
+ const best=stageBest();
+ return `<div class="top"><h3>關卡模式</h3><button class="btn sm" id="quit">回首頁</button></div>
+ <div class="panel"><p style="margin:0 0 6px">已過 <b>${best}</b>/20 關。不限時，把對手打到 0 血才過關；第 5、10、15、20 關是頭目，血更多、更會答。</p><p class="note" style="margin:0 0 14px">出題範圍照首頁的設定。進度存在這台裝置的瀏覽器裡。</p>
+ <div class="stages">${STAGES.map((nm,i)=>{const n=i+1,S=stageCfg(n),open=n<=best+1;const cls=(n<=best?' done':n===best+1?' next':'')+(S.boss?' boss':'');
+  return `<button class="stg${cls}" data-lv="${n}" ${open?'':'disabled'} aria-label="第 ${n} 關 ${esc(nm)}${open?'':'，尚未解鎖'}"><b>${n}</b><span>${esc(nm)}${S.boss?'・頭目':''}</span><span>${S.hp} 血・答對率約 ${Math.round(S.acc*100)}%</span></button>`}).join('')}</div></div>`}
 function vOver(){
  const me=meIdx(),N=g.names,w=g.win;
  let t;if(w===-1)t='平手';else if(mode==='local')t=`${N[w]} 獲勝`;else if(me===null)t=`${N[w]} 獲勝`;else t=w===me?'你贏了':'你輸了';
@@ -672,6 +697,9 @@ function vOver(){
   const n=(mA?1:0)+(oA?1:0);
   reRow=me2===null?'<span class="note">等兩位玩家決定要不要再來一局…</span>':
    (gone?'<button class="btn main" disabled>再來一局</button><span class="note" style="color:var(--acc)">對手已退出</span>':`<button class="btn main" ${mA?'disabled':'id="again"'}>再來一局 ${n}/2</button>`);
+ }else if(mode==='stage'){
+  const win=w===0;t=win?(g.lv===20?'全部破關！':`第 ${g.lv} 關過關`):`第 ${g.lv} 關失敗`;
+  reRow=(win?(g.lv<20?'<button class="btn main" id="nextlv">下一關</button>':''):'<button class="btn main" id="again">再挑戰</button>')+'<button class="btn" id="tolist">關卡列表</button>';
  }else reRow='<button class="btn main" id="again">再來一局</button>';
  return `<div class="top"><h3>本局結束</h3><button class="btn sm" id="quit">回首頁</button></div>
  <div class="over panel"><h2${once('ov'+g.gid)?' class="new"':''}>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
@@ -694,6 +722,7 @@ let lastHtml='';
 function render(){
  const app=$('#app');let h;
  if(mode==='home')h=vHome();
+ else if(mode==='stages')h=vStages();
  else if(mode==='chal')h=vChal();
  else if(mode==='online'&&(!g||g.st==='wait'))h=vWait();
  else if(g&&g.st==='over')h=vOver();
@@ -716,7 +745,7 @@ function clock(){
  if(!g||!g.ph)return;
  const el=Date.now()-phStart;
  const left=g.st==='play'?Math.max(0,(g.left??MATCH)-el):0;
- c.textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+ c.textContent=g.noClock?`第 ${g.lv} 關`:Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
  const r=g.st==='play'&&g.ph.dur?Math.max(0,1-el/g.ph.dur):0;
  b.firstElementChild.style.width=(r*100)+'%';b.classList.toggle('hot',r<.3&&g.ph.k!=='rev');
 }
@@ -732,17 +761,20 @@ document.addEventListener('click',e=>{
  if(t.dataset.sub){const id=t.dataset.sub;cfg.subs=cfg.subs.includes(id)?cfg.subs.filter(x=>x!==id):[...cfg.subs,id];LS.set('subs',cfg.subs);lastHtml='';render();return}
  if(t.dataset.pick!=null){act('pick',+t.dataset.pick);return}
  if(t.dataset.ans!=null){if(mode==='chal')chalAns(+t.dataset.ans);else act('ans',+t.dataset.ans);return}
+ if(t.dataset.lv){const n=+t.dataset.lv;if(n>=1&&n<=20&&n<=stageBest()+1)startStage(n);return}
  switch(t.id){
   case 'old':cfg.old=!cfg.old;LS.set('old',cfg.old);lastHtml='';render();break;
-  case 'vb':mode='bot';newGame([nick(),'電腦'],cfg.subs,cfg.old);render();break;
+  case 'vb':mode='stages';g=null;lastHtml='';render();break;
   case 'vl':mode='local';newGame(['玩家一','玩家二'],cfg.subs,cfg.old);render();break;
   case 'seek':startSeek();break;
   case 'unseek':stopSeek();break;
   case 'mk':enterRoom('r-'+code4(),'host',false);break;
   case 'join':{const v=($('#code').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(v.length!==4){flash='房間碼是 4 個字。';lastHtml='';render();break}enterRoom('r-'+v,'guest',false);break}
   case 'start':if(g.gp){newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}break;
-  case 'again':if(mode==='online'){O.again=g.gid;O.gr.presence({again:g.gid}).catch(()=>{});lastHtml='';render()}else{newGame(g.names,g.subs,g.old);changed()}break;
-  case 'quit':if(mode==='online')leaveRoom(false);else{mode='home';g=null;C=null;render()}break;
+  case 'nextlv':if(mode==='stage'&&g)startStage(Math.min(20,g.lv+1));break;
+  case 'tolist':mode='stages';g=null;lastHtml='';render();break;
+  case 'again':if(mode==='stage'){startStage(g.lv);break}if(mode==='online'){O.again=g.gid;O.gr.presence({again:g.gid}).catch(()=>{});lastHtml='';render()}else{newGame(g.names,g.subs,g.old);changed()}break;
+  case 'quit':if(mode==='online')leaveRoom(false);else if(mode==='stage'){mode='stages';g=null;lastHtml='';render()}else{mode='home';g=null;C=null;lastHtml='';render()}break;
   case 'cmk':{const ids=shuffle(pool(cfg.subs,cfg.old)).slice(0,N_CH);chalStart('make',ids.map(q=>({q,e:randEff()})),null);break}
   case 'ctake':{const o=dec($('#ccode').value);if(!o){flash='這串碼讀不出來。要整串貼上，從 QC1. 開始。';lastHtml='';render();break}
    if(o.r2){C={role:'view',cards:o.cards,opp:o,k:'done',rec:[],chs:[]};mode='chal';render()}else chalStart('take',o.cards,o);break}
