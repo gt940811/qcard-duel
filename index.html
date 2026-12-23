@@ -49,7 +49,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .rule b{display:flex;align-items:center;gap:6px;font-size:17px}
 .rule span{font-size:14px;color:var(--mute)}
 /* battle */
-.pl{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;background:var(--bg2)}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--bg2)}
 .pl .nm{font-weight:700;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
 .hp{flex:1;height:16px;border-radius:99px;background:var(--felt);overflow:hidden;position:relative}
 .hp i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px;transition:width .5s}
@@ -101,7 +101,14 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-inline-start:6px}
 .room{font-family:"Noto Serif TC",serif;font-size:48px;font-weight:900;letter-spacing:.12em}
 .plist{display:grid;gap:8px;margin:12px 0}
-.plist div{background:var(--felt);border-radius:12px;padding:10px 14px}
+.plist div{background:var(--felt);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px}
+.av{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.av .i{width:20px;height:20px}
+.av.sm{width:28px;height:28px}.av.sm .i{width:16px;height:16px}
+.avs{display:flex;flex-wrap:wrap;gap:8px}
+.avb{padding:0;border:none;background:none;border-radius:50%;color:var(--mute)}
+.avb .av{width:42px;height:42px;border-color:var(--line)}.avb .av .i{width:24px;height:24px}
+.avb[aria-checked="true"]{color:var(--ink)}.avb[aria-checked="true"] .av{border-color:var(--ink);background:var(--bg2);box-shadow:0 0 0 2px var(--ink)}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.fan{height:230px}.cols{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.hand{grid-template-columns:repeat(2,minmax(0,1fr))}.hc{min-height:120px}}
 /* motion */
 @keyframes dealIn{from{opacity:0;transform:translateY(46px) rotate(-8deg) scale(.88)}to{opacity:1;transform:none}}
@@ -217,6 +224,29 @@ const ICON={
  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'
 };
+const AVA={
+ stetho:['聽診器','<path d="M6 3v5a4 4 0 0 0 8 0V3"/><path d="M10 12v3a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="11" r="2"/>'],
+ micro:['顯微鏡','<path d="M9 3l4 2-3 6-4-2z"/><path d="M8 11l-1 2M5 21h14M12 21a6 6 0 0 0 4-10"/><path d="M8 17h5"/>'],
+ pill:['藥丸','<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>'],
+ syringe:['針筒','<path d="M18 2l4 4M17 7l3-3M19 9L9 19l-4-4L15 5zM9 11l4 4M5 19l-3 3"/>'],
+ heart:['心臟','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M5 12h3l2-3 2 6 2-3h5"/>'],
+ brain:['大腦','<path d="M12 5a3 3 0 0 0-5.6-1.5A3 3 0 0 0 4 8a3 3 0 0 0 0 5 3 3 0 0 0 3 5 3 3 0 0 0 5 1z"/><path d="M12 5a3 3 0 0 1 5.6-1.5A3 3 0 0 1 20 8a3 3 0 0 1 0 5 3 3 0 0 1-3 5 3 3 0 0 1-5 1zM12 5v14"/>'],
+ tooth:['牙齒','<path d="M7 3c-2.5 0-4 2-3.5 5 .4 2.4 1.5 4 2 6l1 6c.2 1 1.5 1 1.8 0L10 15h4l1.7 5c.3 1 1.6 1 1.8 0l1-6c.5-2 1.6-3.6 2-6 .5-3-1-5-3.5-5-2 0-3 1-5 1S9 3 7 3z"/>'],
+ bone:['骨頭','<path d="M8.5 15.5l7-7M6 18a2 2 0 1 1-2.5-2.5A2 2 0 1 1 6 13l1.5 1.5L9 16l-1 2a2 2 0 0 1-2 0zM18 6a2 2 0 1 1 2.5 2.5A2 2 0 1 1 18 11l-1.5-1.5L15 8l1-2a2 2 0 0 1 2 0z"/>'],
+ dna:['DNA','<path d="M7 3c0 6 10 6 10 12s-10 3-10 6M17 3c0 6-10 6-10 12s10 3 10 6"/><path d="M9 6h6M9 18h6M8 12h8"/>'],
+ flask:['燒瓶','<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>'],
+ eye:['眼睛','<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
+ coffee:['咖啡','<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/>'],
+ book:['課本','<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>'],
+ cat:['貓','<path d="M4 4l3 4h10l3-4v9a8 8 0 0 1-16 0z"/><circle cx="9" cy="13" r="1"/><circle cx="15" cy="13" r="1"/><path d="M11 16h2"/>'],
+ ball:['足球','<circle cx="12" cy="12" r="9"/><path d="M12 7l4 3-1.5 4.5h-5L8 10zM12 7V3M16 10l4-1M14.5 14.5L17 18M9.5 14.5L7 18M8 10L4 9"/>'],
+ smile:['笑臉','<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M8.5 14.5a4 4 0 0 0 7 0"/>'],
+ virus:['病原','<circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19"/><circle cx="10.5" cy="11" r="1"/><circle cx="13.5" cy="13" r="1"/>'],
+ skull:['頭目','<path d="M12 3a8 8 0 0 0-5 14v3h10v-3a8 8 0 0 0-5-14z"/><circle cx="9" cy="11" r="1.6"/><circle cx="15" cy="11" r="1.6"/><path d="M10 20v-2M14 20v-2M11 15h2"/>']
+};
+const PICK_AVA=['stetho','micro','pill','syringe','heart','brain','tooth','bone','dna','flask','eye','coffee','book','cat','ball','smile'];
+const avKey=k=>AVA[k]?k:'smile';
+const av=(k,cls='av')=>`<span class="${cls}" aria-hidden="true"><svg class="i" viewBox="0 0 24 24">${AVA[avKey(k)][1]}</svg></span>`;
 const ic=(k,cls='i')=>`<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const HP=50,MATCH=180000,T_PICK=15000,T_ANS=20000,T_QUICK=8000,T_REV=5000;
 const EFF={
@@ -242,7 +272,7 @@ const NST=STAGES.length;
 function stageCfg(n){const boss=n%10===0,t=(n-1)/99,tn=1+(n-1)*19/99;return {n,name:STAGES[n-1],boss,hp:Math.round(24+(n-1)*.45+(boss&&n<100?8:0)+Math.max(0,16-(n-1)*.3)),acc:Math.min(.9,.35+t*.4+(boss&&n<100?.04:0)),pick:[Math.max(700,2600-tn*90),Math.max(1500,4400-tn*120)],ans:[Math.max(1500,5000-tn*150),Math.max(3000,11000-tn*350)],heavy:Math.min(.85,.15+tn*.035)}}
 const stageBest=()=>Math.max(0,Math.min(NST,LS.get('stage',0)|0));
 let DATA=[];
-const cfg={nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
+const cfg={ava:avKey(LS.get('ava','stetho')),nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
 
 /* ---------- question pool ---------- */
 const getQ=id=>{const [s,i]=String(id).split(':').map(Number);const S=DATA[s];return S&&S.q[i]?{...S.q[i],sub:S.name}:null};
@@ -263,7 +293,7 @@ const has=k=>!!(g&&g.boss&&g.boss.includes(k));
 function newGame(names,subs,old,keep,opt){
  opt=opt||{};
  const prev=g||{};
- g={st:'play',names,subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:opt.max?opt.max.slice():[HP,HP],max:opt.max?opt.max.slice():[HP,HP],lv:opt.lv||0,noClock:!!opt.noClock,wr:opt.wl?1:0,wl:opt.wl||null,boss:opt.boss||null,chg:!!opt.chg,sh:[0,opt.boss&&opt.boss.includes('capsule')?1:0],psn:[0,0],turn:0,cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:opt.noClock?0:MATCH,res:null,hist:[],win:null,gid:Date.now()};
+ g={st:'play',names,av:(opt.av||(keep&&prev.av)||[cfg.ava,'smile']).map(avKey),subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:opt.max?opt.max.slice():[HP,HP],max:opt.max?opt.max.slice():[HP,HP],lv:opt.lv||0,noClock:!!opt.noClock,wr:opt.wl?1:0,wl:opt.wl||null,boss:opt.boss||null,chg:!!opt.chg,sh:[0,opt.boss&&opt.boss.includes('capsule')?1:0],psn:[0,0],turn:0,cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:opt.noClock?0:MATCH,res:null,hist:[],win:null,gid:Date.now()};
  H={deck:shuffle(opt.wl?opt.wl.slice():pool(subs,old)),end:opt.noClock?Infinity:Date.now()+MATCH};
  for(let p=0;p<2;p++)for(let i=0;i<4;i++)g.hands[p].push(draw());
  phStart=Date.now();
@@ -349,10 +379,10 @@ function act(t,v){
  }else if(mode==='online'&&meIdx()===1){
   O.n++;if(t!=='elim')pending={ph:g.ph.id,t,v,at:Date.now()};O.gr.presence({act:{n:O.n,t,v,ph:g.ph.id}}).catch(()=>{});render()
  }}
-function startStage(n){const S=stageCfg(n);mode='stage';bot={};newGame([nick(),S.name],cfg.subs,cfg.old,false,{max:[HP,S.hp],lv:n,noClock:true,chg:true,boss:S.boss?bossSkills(n):null});lastHtml='';render()}
+function startStage(n){const S=stageCfg(n);mode='stage';bot={};newGame([nick(),S.name],cfg.subs,cfg.old,false,{av:[cfg.ava,S.boss?'skull':'virus'],max:[HP,S.hp],lv:n,noClock:true,chg:true,boss:S.boss?bossSkills(n):null});lastHtml='';render()}
 const WCFG=()=>{const b=stageCfg(Math.max(1,Math.min(NST,stageBest())));return {...b,name:'錯題幽靈',boss:false,hp:40,acc:.5}};
 const curCfg=()=>g&&g.wr?WCFG():stageCfg(g&&g.lv||1);
-function startWrong(){const wl=wrongList();if(!wl.length)return;const S=WCFG();mode='stage';bot={};newGame([nick(),S.name],cfg.subs,cfg.old,false,{max:[HP,S.hp],lv:0,noClock:true,chg:true,wl});lastHtml='';render()}
+function startWrong(){const wl=wrongList();if(!wl.length)return;const S=WCFG();mode='stage';bot={};newGame([nick(),S.name],cfg.subs,cfg.old,false,{av:[cfg.ava,'virus'],max:[HP,S.hp],lv:0,noClock:true,chg:true,wl});lastHtml='';render()}
 function changed(){if(mode==='online'&&O?.role==='host')publish();render()}
 function publish(){if(O?.gr)O.gr.presence({g,nick:cfg.nick||'房主',role:'host'}).catch(()=>{})}
 
@@ -489,8 +519,8 @@ async function enterRoom(name,role,quick){
   const gr=await room.join(name);
   flash='';O={gr,name,role,quick,tok:Math.random().toString(36).slice(2,12),me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
   mode='online';g=null;pending=null;
-  if(role==='host'){g={st:'wait',names:[nick(),''],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
-  else gr.presence({nick:nick(),role:'guest',tok:O.tok}).catch(()=>{});
+  if(role==='host'){g={st:'wait',names:[nick(),''],av:[cfg.ava,'smile'],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
+  else gr.presence({nick:nick(),role:'guest',tok:O.tok,ava:cfg.ava}).catch(()=>{});
   gr.onPeers(onRoom,()=>{if(O)O.gone=true;render()});
   render();
   if(quick)setTimeout(()=>{if(O&&O.gr===gr&&(!g||g.st==='wait')&&!O.peers.some(p=>!p.isMe&&p.kind==='viewer')){leaveRoom(true)}},8000);
@@ -505,7 +535,7 @@ function onRoom(ch){
  const ps=ch.peers.filter(p=>p.kind==='viewer');O.peers=ps;O.me=myPeer(ch.peers)||O.me;
  if(O.role==='host'){
   let gp=g.gp&&ps.find(p=>p.peer===g.gp);
-  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.gtok=gp?gp.presence.tok:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';publish()}
+  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.gtok=gp?gp.presence.tok:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';g.av=[cfg.ava,avKey(gp&&gp.presence.ava)];publish()}
   if(!gp&&g.st!=='wait'&&g.gtok){gp=ps.find(p=>!p.isMe&&p.presence?.role==='guest'&&p.presence?.tok===g.gtok);if(gp){g.gp=gp.peer;publish()}}
   O.gone=g.st!=='wait'&&!gp;
   const a=gp?.presence?.act;
@@ -693,6 +723,7 @@ function vHome(){
  <div class="fan" aria-hidden="true">${['heavy','drain','atk'].map((k,i)=>`<div class="c"><b>${EFF[k].n}</b><small>${['病理','藥理','生理'][i]}</small><small>${EFF[k].d}</small>${ic(k,'i big')}</div>`).join('')}</div></section>
  ${flash?`<div class="panel" role="status">${esc(flash)}</div>`:''}
  <div class="panel"><label class="field"><span>你的暱稱</span><input id="nick" maxlength="16" autocomplete="off" placeholder="對手會看到的名字" value="${esc(cfg.nick)}"></label>
+ <div class="field"><span>你的頭像</span><div class="avs" role="radiogroup" aria-label="頭像">${PICK_AVA.map(k=>`<button class="avb" data-ava="${k}" role="radio" aria-checked="${cfg.ava===k}" aria-label="${AVA[k][0]}" title="${AVA[k][0]}">${av(k)}</button>`).join('')}</div></div>
  <div class="cols"><div><h2>線上對戰</h2>
  <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
  <div class="row" style="margin-top:10px"><input class="code" id="code" maxlength="4" placeholder="房間碼" autocomplete="off" aria-label="房間碼" style="min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px"><button class="btn" id="join" data-net>加入</button></div>
@@ -715,7 +746,7 @@ function plBar(p,me){
  const d=g.res&&g.ph.k==='rev'?g.res.dd[p]:0;
  const fx=d&&once('hp'+g.gid+g.ph.id+'-'+p)?(d<0?' hit':' heal'):'';
  const hk=g.gid+'-'+p,from=hpShown[hk]??g.hp[p];hpShown[hk]=g.hp[p];
- return `<div class="pl${turn?' turn':''}${fx}"><span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span>${g.sh&&g.sh[p]?'<span class="tag st">'+ic('shield','i s')+'盾</span>':''}${g.psn&&g.psn[p]?'<span class="tag st">'+ic('poison','i s')+g.psn[p]+'</span>':''}<div class="hp${g.hp[p]<=mx(p)*.3?' low':''}" data-from="${from}" data-to="${g.hp[p]}" data-max="${mx(p)}"><b style="width:${from/mx(p)*100}%"></b><i style="width:${from/mx(p)*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
+ return `<div class="pl${turn?' turn':''}${fx}">${av(g.av&&g.av[p])}<span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span>${g.sh&&g.sh[p]?'<span class="tag st">'+ic('shield','i s')+'盾</span>':''}${g.psn&&g.psn[p]?'<span class="tag st">'+ic('poison','i s')+g.psn[p]+'</span>':''}<div class="hp${g.hp[p]<=mx(p)*.3?' low':''}" data-from="${from}" data-to="${g.hp[p]}" data-max="${mx(p)}"><b style="width:${from/mx(p)*100}%"></b><i style="width:${from/mx(p)*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
 function card(c,i,can,own){const q=getQ(c.q),E=EFF[c.e],nw=once('hc'+(g&&g.gid)+own+c.q+c.e),fog=mode==='stage'&&own===0&&has('fog');return `<button class="hc${nw?' new':''}" style="--i:${i}" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${fog?'迷霧中':esc(q?.sub)}</span><span class="p">${fog?'看不到題目，出牌蓄力時才看得到':esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
 function optsHtml(q,o){return `<div class="opts${o.fade?' new':''}">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key'+(o.anim?' new':'');if(o.bad===i)cl+=' bad'+(o.anim?' new':'');if(o.mine===i)cl+=' mine';const cut=(o.cut||[]).includes(i);if(cut)cl+=' cut';return `<button class="opt${cl}" data-ans="${i}" ${o.can&&!cut?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
 function vStage(me){
@@ -797,7 +828,7 @@ function vWait(){
  const subs=(g?.subs||[]).map(id=>DATA.find(S=>S.id===id)?.name).filter(Boolean).join('、');
  return `<div class="top"><h3>${O.quick?'配對成功':'房間'}</h3><button class="btn sm" id="quit">離開</button></div>
  <div class="panel">${code?`<p class="note">${host?'把房間碼告訴同學，他在首頁輸入就能加入':'房間碼'}</p><div class="room">${esc(code)}</div>`:''}
- <div class="plist"><div>${host?esc(nick())+'（你，房主）':esc(opp||'房主')+'（房主）'}</div><div>${host?(opp?esc(opp):'等對手進來…'):esc(nick())+'（你）'}</div></div>
+ <div class="plist"><div>${av(g?.av?.[0]||(host?cfg.ava:'smile'),'av sm')}${host?esc(nick())+'（你，房主）':esc(opp||'房主')+'（房主）'}</div><div>${host?(opp?av(g.av?.[1],'av sm')+esc(opp):'等對手進來…'):av(cfg.ava,'av sm')+esc(nick())+'（你）'}</div></div>
  ${subs?`<p class="note">出題範圍：${esc(subs)}${g.old?'，含非今年老師':''}</p>`:''}
  ${host?(g.gp?'<p class="say">對手到了，<span id="cd">3</span> 秒後開始</p>':'<p>等對手進來…</p>'):(g?(g.gp&&g.gp===O.me?'<p class="say">配對成功，<span id="cd">3</span> 秒後開始</p>':(g.gp?'<p>房間已有兩人，你會在旁邊觀戰。</p>':'<p>進房中…</p>')):'<p>找房主中…如果一直沒反應，房間碼可能打錯了。</p>')}
  <p class="note">${ps.length} 人在房間裡</p><p class="note" id="nl"></p></div>`}
@@ -843,13 +874,14 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;
  flash='';
  if(t.dataset.sub){const id=t.dataset.sub;cfg.subs=cfg.subs.includes(id)?cfg.subs.filter(x=>x!==id):[...cfg.subs,id];LS.set('subs',cfg.subs);lastHtml='';render();return}
+ if(t.dataset.ava){cfg.ava=avKey(t.dataset.ava);LS.set('ava',cfg.ava);if(room)room.presence({ava:cfg.ava}).catch(()=>{});lastHtml='';render();return}
  if(t.dataset.pick!=null){act('pick',+t.dataset.pick);return}
  if(t.dataset.ans!=null){if(mode==='chal')chalAns(+t.dataset.ans);else act('ans',+t.dataset.ans);return}
  if(t.dataset.lv){const n=+t.dataset.lv;if(n>=1&&n<=NST&&n<=stageBest()+1)startStage(n);return}
  switch(t.id){
   case 'old':cfg.old=!cfg.old;LS.set('old',cfg.old);lastHtml='';render();break;
   case 'vb':mode='stages';g=null;lastHtml='';render();break;
-  case 'vl':mode='local';newGame(['玩家一','玩家二'],cfg.subs,cfg.old);render();break;
+  case 'vl':mode='local';newGame(['玩家一','玩家二'],cfg.subs,cfg.old,false,{av:[cfg.ava,'smile']});render();break;
   case 'seek':startSeek();break;
   case 'unseek':stopSeek();break;
   case 'mk':enterRoom('r-'+code4(),'host',false);break;
