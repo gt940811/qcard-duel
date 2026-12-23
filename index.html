@@ -246,6 +246,24 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .chap[open] summary{margin-bottom:6px}
 .chap .stages{margin-bottom:10px}
 @media(max-width:700px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.bt{display:flex;flex-direction:column;height:calc(100vh - 24px);height:calc(100dvh - 24px)}
+.bt>*{flex:none}
+.bt .top{margin-bottom:6px}.bt .top h3{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.bt .mid{margin:6px 0}.bt .clock{font-size:22px}
+.bt .sk{margin:0 0 6px;font-size:12px;line-height:1.35}
+.bt .stage{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;gap:8px}
+.bt .mybar{margin-top:6px}.bt .hl{margin:6px 0 0;font-size:12px}
+.bt .hand{margin-top:6px}
+body.inbt{overflow:hidden}body.inbt .wrap{padding:12px}
+@media(max-width:700px){
+ .bt .pl{padding:6px 10px}.bt .pl .av{width:30px;height:30px}
+ .bt .qs{font-size:15px;line-height:1.5}.bt .opt{min-height:40px;padding:7px 10px;font-size:15px}.bt .say{font-size:16px}.bt .res{font-size:17px}
+ .bt .hand{display:flex;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding:4px 2px 6px;margin:2px -12px 0;padding-left:12px;padding-right:12px}
+ .bt .hc{flex:0 0 46%;min-height:0;height:118px;scroll-snap-align:start;padding:8px;gap:3px}
+ .bt .hc .p{-webkit-line-clamp:2;font-size:12px}.bt .hc .t{font-size:15px}.bt .hc .d{font-size:11px;padding-top:3px}
+ .bt .hc:not(:disabled):hover{transform:none}
+}
+@media(max-height:640px){.bt .hc{height:100px}.bt .hc .s{display:none}.bt .hl{display:none}}
 @media(prefers-reduced-motion:reduce){#fx{display:none}*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -1214,15 +1232,15 @@ function vBattle(){
  const hand=g.hands[handOwner]||[];
  const title=mode==='stage'?(g.wr?'錯題關・錯題幽靈':`第 ${g.lv} 關・${esc(stageCfg(g.lv).name)}`):local?'同一台雙人':(me===null?'觀戰中':'線上對戰');
  if(paused&&canPause())return `<div class="pausepg"><div class="pausebox">${ic('pause','i big')}<h2>暫停中</h2><p class="note">${title}・${g.hp[0]} 血 對 ${g.hp[1]} 血。計時和對手都停住了，按繼續回到剛才那一步。</p><button class="btn main" id="resume">${ic('play','i')}繼續</button><button class="btn sm" id="quit">離開這關</button></div></div>`;
- return `<div class="top"><h3>${title}</h3><span class="topbtns">${canPause()?`<button class="btn sm" id="pause" aria-label="暫停">${ic('pause','i')}暫停</button>`:''}<button class="btn sm" id="quit">離開</button></span></div>
+ return `<div class="bt"><div class="top"><h3>${title}</h3><span class="topbtns">${canPause()?`<button class="btn sm" id="pause" aria-label="暫停">${ic('pause','i')}暫停</button>`:''}<button class="btn sm" id="quit">離開</button></span></div>
  ${O?.gone?`<div class="panel" role="status">${O.role==='host'?'對手斷線了。他重新連上就會接著打，也可以按「離開」。':'和房主的連線斷了，正在等他回來，也可以按「離開」。'}</div>`:''}
  ${plBar(opp,false)}
  <div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div></div>
  ${mode==='stage'&&g.boss&&g.boss.length?`<p class="note sk">頭目技能：${g.boss.map(k=>`<b>${SK[k].n}</b>（${SK[k].d}）`).join('、')}</p>`:''}
  <div class="stage">${vStage(me)}</div>
  ${mode==='online'?'<p class="note" id="nl" style="margin:8px 0 0"></p>':''}
- <div style="margin-top:12px">${plBar(view,me!==null&&!local)}</div>
- ${me===null&&!local?'':`<p class="note" style="margin:10px 0 0">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}
+ <div class="mybar">${plBar(view,me!==null&&!local)}</div>
+ ${me===null&&!local?'':`<p class="note hl">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}</div>`}
 function vStages(){
  const best=stageBest(),cur=Math.min(NST,best+1),wl=wrongList().length;
  return `<div class="top"><h3>關卡模式</h3><button class="btn sm" id="quit">回首頁</button></div>
@@ -1275,7 +1293,9 @@ function render(){
  else h='<p class="note">準備中…</p>';
  if(h===lastHtml)return;
  const keep=document.activeElement&&document.activeElement.id;
+ const st0=$('.bt .stage'),sk=g&&g.ph?g.gid+'-'+g.ph.id+'-'+g.ph.k:'',sy=st0&&st0.dataset.k===sk?st0.scrollTop:0;
  app.innerHTML=h;lastHtml=h;
+ const bt=!!$('.bt');document.body.classList.toggle('inbt',bt);if(bt){const st=$('.bt .stage');if(st){st.dataset.k=sk;st.scrollTop=sy}}
  if(keep&&$('#'+keep)&&(keep==='nick'||keep==='code'||keep==='ccode')){const el=$('#'+keep);el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}
  if(mode==='home')homeStatus();
  clock();
