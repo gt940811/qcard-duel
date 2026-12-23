@@ -722,7 +722,7 @@ function vStage(me){
  if(ph.k==='pick'){
   const sn=once('say'+g.gid+'-'+ph.id)?' new':'';
   if(local)return `<p class="say${sn}">${esc(N[a])} 出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
-  if(!spec&&a===me)return `<p class="say${sn}">輪到你出牌</p><p class="hint">從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。</p>`;
+  if(!spec&&a===me)return `<p class="say${sn}">輪到你出牌</p><p class="hint">${g.chg?`從下面挑一張丟給 ${esc(N[d])}。出牌前要先自己答這題蓄力，答對傷害 1.5 倍，挑你有把握的。`:`從下面挑一張丟給 ${esc(N[d])}。卡上看得到題目，挑你覺得他不會的。`}</p>`;
   return `<p class="say${sn}">${esc(N[a])} 正在選牌…</p><p class="hint">等一下你要回答他丟過來的題目。</p>`}
  const c=ph.c,q=getQ(c.q),E=EFF[c.e];
  if(ph.k==='chg'){const sn=once('chg'+g.gid+'-'+ph.id)?' new':'';
