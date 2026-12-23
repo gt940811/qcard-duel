@@ -175,6 +175,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .stg.next span{color:var(--cink);opacity:.75}
 .stg.boss{border-width:2.5px}
 .stg:disabled{opacity:.35;cursor:not-allowed}
+.chap{border-top:1px solid var(--line);padding:4px 0}
+.chap summary{cursor:pointer;display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:10px 2px;list-style:none}
+.chap summary::-webkit-details-marker{display:none}
+.chap summary b{font-family:"Noto Serif TC",serif;font-size:17px}
+.chap summary span{font-size:13px;color:var(--mute)}
+.chap[open] summary{margin-bottom:6px}
+.chap .stages{margin-bottom:10px}
 @media(max-width:700px){.stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){#fx{display:none}*{transition:none!important;animation:none!important}}
 </style>
@@ -208,10 +215,12 @@ const EFF={
  quick:{n:'速攻',d:'只給 8 秒，答錯扣 10 血',w:15,dmg:10,back:3}
 };
 const L='ABCDE';
-/* ---------- stage mode: 20 levels, the computer gets tougher each level ---------- */
-const STAGES=['史萊姆細菌','葡萄球菌','大腸桿菌','流感病毒','結核巨獸','黴菌魔像','寄生蟲群','自由基幽靈','血栓守衛','腫瘤巨人','抗藥性細菌','內毒素術士','自體免疫騎士','細胞激素風暴','敗血症暴君','普利昂幽影','轉移癌軍團','超級細菌王','細胞凋亡死神','考古題巨龍'];
-function stageCfg(n){const boss=n%5===0;return {n,name:STAGES[n-1],boss,hp:24+(n-1)+(boss?6:0),acc:Math.min(.8,.35+(n-1)*.019+(boss?.04:0)),pick:[Math.max(700,2600-n*90),Math.max(1500,4400-n*120)],ans:[Math.max(1500,5000-n*150),Math.max(3000,11000-n*350)],heavy:Math.min(.85,.15+n*.035)}}
-const stageBest=()=>Math.max(0,Math.min(20,LS.get('stage',0)|0));
+/* ---------- stage mode: 100 levels in 10 chapters, the computer gets tougher each level ---------- */
+const CHAPTERS=["細菌入門", "病毒來襲", "黴菌與寄生蟲", "發炎與免疫", "血液與循環", "腫瘤", "代謝與內分泌", "神經", "抗藥性", "考場"];
+const STAGES=["史萊姆細菌", "葡萄球菌", "鏈球菌", "大腸桿菌", "沙門氏菌", "幽門桿菌", "肺炎鏈球菌", "綠膿桿菌", "破傷風梭菌", "結核巨獸", "鼻病毒", "流感病毒", "腺病毒", "輪狀病毒", "諾羅病毒", "皰疹病毒", "EB 病毒", "B 肝病毒", "HPV 幽靈", "HIV 暗影", "念珠菌", "麴菌魔像", "隱球菌", "毛黴菌", "蛔蟲", "鉤蟲", "絛蟲", "瘧原蟲", "阿米巴變形怪", "血吸蟲之王", "組織胺小鬼", "補體戰士", "嗜中性球暴徒", "巨噬細胞", "肉芽腫守衛", "過敏原精靈", "IgE 法師", "自體抗體騎士", "狼瘡術士", "細胞激素風暴", "自由基幽靈", "脂肪斑塊", "血栓守衛", "栓子飛彈", "梗塞陰影", "動脈瘤炸彈", "出血惡魔", "DIC 巨獸", "休克漩渦", "敗血症暴君", "增生細胞", "化生石像", "異生斑點", "原位癌", "腺瘤蠕蟲", "致癌基因", "抑癌叛徒", "血管新生藤蔓", "轉移癌軍團", "腫瘤巨人", "高血糖史萊姆", "胰島素阻抗", "酮酸中毒", "甲狀腺風暴", "庫欣月臉", "腎上腺危象", "痛風結晶", "澱粉樣蛋白", "骨鬆蛀蟲", "代謝症候群巨人", "普利昂幽影", "類澱粉斑塊", "Tau 糾纏", "路易氏體", "脫髓鞘蛀蟲", "腦水腫", "中風黑影", "癲癇雷暴", "腦疝氣", "失智迷霧王", "抗藥性細菌", "MRSA 鐵甲兵", "VRE 盾衛", "ESBL 菌", "多重抗藥綠膿", "內毒素術士", "外毒素刺客", "生物膜堡壘", "超級細菌王", "全抗藥演化體", "細胞凋亡死神", "壞死巨蟒", "纖維化石魔", "多重器官衰竭", "選項陷阱獸", "冷門考點幽靈", "考古題巨龍", "熬夜疲勞魔", "整合考守門獸", "考古題終極魔王"];
+const NST=STAGES.length;
+function stageCfg(n){const boss=n%10===0,t=(n-1)/99,tn=1+(n-1)*19/99;return {n,name:STAGES[n-1],boss,hp:Math.round(24+(n-1)*.45+(boss?8:0)),acc:Math.min(.9,.35+t*.48+(boss?.04:0)),pick:[Math.max(700,2600-tn*90),Math.max(1500,4400-tn*120)],ans:[Math.max(1500,5000-tn*150),Math.max(3000,11000-tn*350)],heavy:Math.min(.85,.15+tn*.035)}}
+const stageBest=()=>Math.max(0,Math.min(NST,LS.get('stage',0)|0));
 let DATA=[];
 const cfg={nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
 
@@ -625,7 +634,7 @@ function vHome(){
  <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
  <div class="row" style="margin-top:10px"><input class="code" id="code" maxlength="4" placeholder="房間碼" autocomplete="off" aria-label="房間碼" style="min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px"><button class="btn" id="join" data-net>加入</button></div>
  <p class="note" id="rs"></p></div>
- <div><h2>自己練</h2><div class="row"><button class="btn" id="vb" ${n?'':'disabled'}>${ic('bot')}關卡模式 ${stageBest()}/20</button><button class="btn" id="vl" ${n?'':'disabled'}>${ic('two')}同一台雙人</button></div>
+ <div><h2>自己練</h2><div class="row"><button class="btn" id="vb" ${n?'':'disabled'}>${ic('bot')}關卡模式 ${stageBest()}/${NST}</button><button class="btn" id="vl" ${n?'':'disabled'}>${ic('two')}同一台雙人</button></div>
  <p class="note">關卡模式：一關一關打電腦，不限時，把對手打到 0 血才過關，越後面越強。同一台雙人：輪流拿手機，出牌的人看得到正解。</p></div></div></div>
  <div class="panel"><h2>挑戰碼對戰</h2><p class="note">不用連線也不用登入。你打一副 ${N_CH} 張的牌，拿到挑戰碼傳給同學；他打同一副，每張卡比誰答對、誰比較快，效果照卡牌算。他打完的回傳碼貼回這裡，你也看得到結果。</p>
  <div class="row"><button class="btn main" id="cmk" ${n?'':'disabled'}>${ic('cards')}出一份挑戰</button></div>
@@ -683,11 +692,12 @@ function vBattle(){
  <div style="margin-top:12px">${plBar(view,me!==null&&!local)}</div>
  ${me===null&&!local?'':`<p class="note" style="margin:10px 0 0">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}
 function vStages(){
- const best=stageBest();
+ const best=stageBest(),cur=Math.min(NST,best+1);
  return `<div class="top"><h3>關卡模式</h3><button class="btn sm" id="quit">回首頁</button></div>
- <div class="panel"><p style="margin:0 0 6px">已過 <b>${best}</b>/20 關。不限時，把對手打到 0 血才過關；第 5、10、15、20 關是頭目，血更多、更會答。</p><p class="note" style="margin:0 0 14px">出題範圍照首頁的設定。進度存在這台裝置的瀏覽器裡。</p>
- <div class="stages">${STAGES.map((nm,i)=>{const n=i+1,S=stageCfg(n),open=n<=best+1;const cls=(n<=best?' done':n===best+1?' next':'')+(S.boss?' boss':'');
-  return `<button class="stg${cls}" data-lv="${n}" ${open?'':'disabled'} aria-label="第 ${n} 關 ${esc(nm)}${open?'':'，尚未解鎖'}"><b>${n}</b><span>${esc(nm)}${S.boss?'・頭目':''}</span><span>${S.hp} 血・答對率約 ${Math.round(S.acc*100)}%</span></button>`}).join('')}</div></div>`}
+ <div class="panel"><p style="margin:0 0 6px">已過 <b>${best}</b>/${NST} 關。不限時，把對手打到 0 血才過關；每章第 10 關是頭目，血更多、更會答。</p><p class="note" style="margin:0 0 14px">出題範圍照首頁的設定。進度存在這台裝置的瀏覽器裡。</p>
+ ${CHAPTERS.map((cn,c)=>{const lo=c*10+1,hi=c*10+10,doneN=Math.max(0,Math.min(10,best-c*10));
+  return `<details class="chap"${cur>=lo&&cur<=hi?' open':''}><summary><b>第 ${c+1} 章・${esc(cn)}</b><span>${lo}–${hi} 關・${doneN}/10${lo>best+1?'・未解鎖':''}</span></summary><div class="stages">${STAGES.slice(lo-1,hi).map((nm,k)=>{const n=lo+k,S=stageCfg(n),open=n<=best+1;const cls=(n<=best?' done':n===best+1?' next':'')+(S.boss?' boss':'');
+  return `<button class="stg${cls}" data-lv="${n}" ${open?'':'disabled'} aria-label="第 ${n} 關 ${esc(nm)}${open?'':'，尚未解鎖'}"><b>${n}</b><span>${esc(nm)}${S.boss?'・頭目':''}</span><span>${S.hp} 血・答對率約 ${Math.round(S.acc*100)}%</span></button>`}).join('')}</div></details>`}).join('')}</div>`}
 function vOver(){
  const me=meIdx(),N=g.names,w=g.win;
  let t;if(w===-1)t='平手';else if(mode==='local')t=`${N[w]} 獲勝`;else if(me===null)t=`${N[w]} 獲勝`;else t=w===me?'你贏了':'你輸了';
@@ -698,8 +708,8 @@ function vOver(){
   reRow=me2===null?'<span class="note">等兩位玩家決定要不要再來一局…</span>':
    (gone?'<button class="btn main" disabled>再來一局</button><span class="note" style="color:var(--acc)">對手已退出</span>':`<button class="btn main" ${mA?'disabled':'id="again"'}>再來一局 ${n}/2</button>`);
  }else if(mode==='stage'){
-  const win=w===0;t=win?(g.lv===20?'全部破關！':`第 ${g.lv} 關過關`):`第 ${g.lv} 關失敗`;
-  reRow=(win?(g.lv<20?'<button class="btn main" id="nextlv">下一關</button>':''):'<button class="btn main" id="again">再挑戰</button>')+'<button class="btn" id="tolist">關卡列表</button>';
+  const win=w===0;t=win?(g.lv===NST?'全部破關！':`第 ${g.lv} 關過關`):`第 ${g.lv} 關失敗`;
+  reRow=(win?(g.lv<NST?'<button class="btn main" id="nextlv">下一關</button>':''):'<button class="btn main" id="again">再挑戰</button>')+'<button class="btn" id="tolist">關卡列表</button>';
  }else reRow='<button class="btn main" id="again">再來一局</button>';
  return `<div class="top"><h3>本局結束</h3><button class="btn sm" id="quit">回首頁</button></div>
  <div class="over panel"><h2${once('ov'+g.gid)?' class="new"':''}>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
@@ -761,7 +771,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.sub){const id=t.dataset.sub;cfg.subs=cfg.subs.includes(id)?cfg.subs.filter(x=>x!==id):[...cfg.subs,id];LS.set('subs',cfg.subs);lastHtml='';render();return}
  if(t.dataset.pick!=null){act('pick',+t.dataset.pick);return}
  if(t.dataset.ans!=null){if(mode==='chal')chalAns(+t.dataset.ans);else act('ans',+t.dataset.ans);return}
- if(t.dataset.lv){const n=+t.dataset.lv;if(n>=1&&n<=20&&n<=stageBest()+1)startStage(n);return}
+ if(t.dataset.lv){const n=+t.dataset.lv;if(n>=1&&n<=NST&&n<=stageBest()+1)startStage(n);return}
  switch(t.id){
   case 'old':cfg.old=!cfg.old;LS.set('old',cfg.old);lastHtml='';render();break;
   case 'vb':mode='stages';g=null;lastHtml='';render();break;
@@ -771,7 +781,7 @@ document.addEventListener('click',e=>{
   case 'mk':enterRoom('r-'+code4(),'host',false);break;
   case 'join':{const v=($('#code').value||'').toLowerCase().replace(/[^a-z0-9]/g,'');if(v.length!==4){flash='房間碼是 4 個字。';lastHtml='';render();break}enterRoom('r-'+v,'guest',false);break}
   case 'start':if(g.gp){newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}break;
-  case 'nextlv':if(mode==='stage'&&g)startStage(Math.min(20,g.lv+1));break;
+  case 'nextlv':if(mode==='stage'&&g)startStage(Math.min(NST,g.lv+1));break;
   case 'tolist':mode='stages';g=null;lastHtml='';render();break;
   case 'again':if(mode==='stage'){startStage(g.lv);break}if(mode==='online'){O.again=g.gid;O.gr.presence({again:g.gid}).catch(()=>{});lastHtml='';render()}else{newGame(g.names,g.subs,g.old);changed()}break;
   case 'quit':if(mode==='online')leaveRoom(false);else if(mode==='stage'){mode='stages';g=null;lastHtml='';render()}else{mode='home';g=null;C=null;lastHtml='';render()}break;
