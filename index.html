@@ -1244,7 +1244,7 @@ function vBattle(){
  <div class="stage">${vStage(me)}</div>
  ${mode==='online'?'<p class="note" id="nl" style="margin:8px 0 0"></p>':''}
  <div class="mybar">${plBar(view,me!==null&&!local)}</div>
- ${me===null&&!local?'':`<p class="note hl">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p>${(g.ph.k==='ans'||g.ph.k==='chg')&&!canPick?`<div class="hand mini">${hand.map(c=>`<span class="hmini">${ic(c.e,'i')}${EFF[c.e].n}</span>`).join('')}</div>`:`<div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}</div>`}
+ ${me===null&&!local?'':`<p class="note hl">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p>${(g.ph.k==='ans'||g.ph.k==='chg'||g.ph.k==='rev')&&!canPick?`<div class="hand mini">${hand.map(c=>`<span class="hmini">${ic(c.e,'i')}${EFF[c.e].n}</span>`).join('')}</div>`:`<div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}</div>`}
 function vStages(){
  const best=stageBest(),cur=Math.min(NST,best+1),wl=wrongList().length;
  return `<div class="top"><h3>關卡模式</h3><button class="btn sm" id="quit">回首頁</button></div>
