@@ -107,6 +107,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .av.sm{width:30px;height:30px}
 .av.lg{width:64px;height:64px}
 .ovav{display:flex;align-items:center;gap:14px;margin-bottom:6px;font:800 16px/1 "Noto Serif TC",serif;color:var(--mute)}
+.avh{font-size:14px;color:var(--mute);margin:6px 0 6px;font-weight:600}
 .avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:4px 0 16px;animation:fadeUp .3s both}
 .avc{display:flex;flex-direction:column;align-items:center;gap:4px}.avc small{font-size:12px;color:var(--mute);white-space:nowrap}
 .ttl{display:block;font-size:11px;font-weight:600;color:#ffd34d;letter-spacing:.5px;margin-top:1px}
@@ -269,8 +270,12 @@ const ICON={
 /* ---------- avatars: drawn people for players, creatures for the computer ---------- */
 const AV_SK=['#f3cfa9','#e0ad84','#b67b55'];
 function avPerson(o){
- const sk=AV_SK[o.skin||0],hc=o.hc||'#2b1b17',P=[];
+ const sk=o.skinC||AV_SK[o.skin||0],hc=o.hc||'#2b1b17',P=[];
  P.push(`<circle cx="32" cy="32" r="32" fill="${o.bg}"/>`);
+ if(o.wings)P.push(`<path d="M18 46C6 42 2 30 4 20c6 6 10 8 16 9-3 4-3 10-2 17zM46 46c12-4 16-16 14-26-6 6-10 8-16 9 3 4 3 10 2 17z" fill="${o.wings}" stroke="rgba(0,0,0,.15)" stroke-width="1"/>`);
+ if(o.cape)P.push(`<path d="M10 64l4-22c4-4 10-6 18-6s14 2 18 6l4 22z" fill="${o.cape}"/>`);
+ if(o.item==='staff')P.push(`<path d="M53 64V16" stroke="#8a5a3a" stroke-width="2.6"/><circle cx="53" cy="13" r="4.5" fill="${o.gem||'#86d6bf'}" stroke="#fff" stroke-width="1"/><path d="M50 13h6M53 10v6" stroke="#fff" stroke-width="1" opacity=".8"/>`);
+ if(o.item==='wand')P.push(`<path d="M50 62L56 30" stroke="#5a3a2a" stroke-width="2.2"/><path d="M56 22l1.6 4 4 .4-3 2.6 1 4-3.6-2.2-3.6 2.2 1-4-3-2.6 4-.4z" fill="#ffd34d"/>`);
  // back hair (long styles)
  if(o.hair==='long')P.push(`<path d="M16 30c0-12 7-19 16-19s16 7 16 19v18H16z" fill="${hc}"/>`);
  if(o.hair==='pony')P.push(`<path d="M44 22c8 2 9 12 4 20-1-6-3-10-6-12z" fill="${hc}"/>`);
@@ -278,11 +283,17 @@ function avPerson(o){
  const body={coat:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="#f4ede1"/><path d="M26 48l6 9 6-9" fill="none" stroke="#c9bfb3" stroke-width="1.6"/><path d="M32 57v7" stroke="#c9bfb3" stroke-width="1.6"/>`,
   scrub:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="${o.sc||'#5fae9a'}"/><path d="M26 48l6 8 6-8" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="1.6"/>`,
   jersey:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="#ff6a4a"/><path d="M14 54l-3 10M50 54l3 10" stroke="#fff" stroke-width="2"/><text x="32" y="63" font-size="9" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">10</text>`,
+  robe:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="${o.sc||'#5a4ab0'}"/><path d="M32 48v16" stroke="#ffd34d" stroke-width="2"/><path d="M24 49l8 6 8-6" fill="none" stroke="#ffd34d" stroke-width="1.6"/>`,
+  armor:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="#a9b4c2"/><path d="M14 52c6 3 12 4 18 4s12-1 18-4" stroke="#6a7a8a" stroke-width="2" fill="none"/><path d="M28 56l4 6 4-6-4-3z" fill="#ffd34d"/>`,
+  collar:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="#1b1418"/><path d="M18 44l8 8 6-4 6 4 8-8 2 10-10 2H26l-10-2z" fill="#a01828"/><path d="M28 50l4 4 4-4" fill="#fff"/>`,
+  shrine:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="#f4ede1"/><path d="M22 49l10 9 10-9" fill="none" stroke="#c42a3a" stroke-width="3"/><path d="M8 64c1-6 3-9 6-11l4 11zM56 64c-1-6-3-9-6-11l-4 11z" fill="#c42a3a"/>`,
   sweater:`<path d="M8 64c1-11 9-16 24-16s23 5 24 16z" fill="${o.sc||'#6a7fd8'}"/><path d="M24 49q8 6 16 0" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2"/>`}[o.body||'coat'];
  P.push(`<rect x="27" y="40" width="10" height="10" rx="3" fill="${sk}"/>`,body);
  if(o.steth)P.push(`<path d="M24 49c-2 6 0 10 4 11M40 49c2 6 0 10-4 11" fill="none" stroke="#3a3a3a" stroke-width="1.6"/><circle cx="32" cy="60" r="2.4" fill="#9aa"/>`);
  // head
  P.push(`<circle cx="18" cy="32" r="3" fill="${sk}"/><circle cx="46" cy="32" r="3" fill="${sk}"/><ellipse cx="32" cy="30" rx="13" ry="14" fill="${sk}"/>`);
+ if(o.ears==='elf')P.push(`<path d="M20 31l-9-8 3 11zM44 31l9-8-3 11z" fill="${sk}" stroke="rgba(0,0,0,.12)" stroke-width="1"/>`);
+ if(o.scales)P.push(`<path d="M40 34l2-1 2 1-2 1zM42 37l2-1 2 1-2 1zM21 35l2-1 2 1-2 1z" fill="${o.scales}"/>`);
  // front hair
  const H={short:`<path d="M19 27c0-9 6-14 13-14s13 5 13 14c-4-4-9-6-13-6s-9 2-13 6z" fill="${hc}"/>`,
   messy:`<path d="M18 28c-1-10 5-16 14-16s15 6 14 16l-3-4-2 3-3-5-3 4-3-5-3 5-3-4-2 4-3-3z" fill="${hc}"/>`,
@@ -293,12 +304,14 @@ function avPerson(o){
   curly:`<g fill="${hc}"><circle cx="21" cy="22" r="5"/><circle cx="27" cy="17" r="5"/><circle cx="34" cy="16" r="5"/><circle cx="41" cy="19" r="5"/><circle cx="44" cy="25" r="4"/><circle cx="19" cy="28" r="3.5"/></g>`,
   side:`<path d="M19 28c0-10 6-15 13-15s14 5 13 13c-7 0-14-2-18-7-1 4-4 7-8 9z" fill="${hc}"/>`}[o.hair||'short']||'';
  P.push(H);
+ if(o.ears==='fox')P.push(`<path d="M19 20l-1-12 9 7zM45 20l1-12-9 7z" fill="${hc}"/><path d="M20 17v-6l4 4zM44 17v-6l-4 4z" fill="#ffd6c0"/>`);
  // face
  const ey=o.eyes||'dot',mo=o.mouth||'smile';
  const E={dot:`<circle cx="27" cy="30" r="1.7" fill="#2b1b17"/><circle cx="37" cy="30" r="1.7" fill="#2b1b17"/>`,
   happy:`<path d="M25 31q2-3 4 0M35 31q2-3 4 0" stroke="#2b1b17" stroke-width="1.7" fill="none" stroke-linecap="round"/>`,
   tired:`<path d="M25 30h4M35 30h4" stroke="#2b1b17" stroke-width="1.7" stroke-linecap="round"/><path d="M25 33q2 1.5 4 0M35 33q2 1.5 4 0" stroke="#8a5a6a" stroke-width="1.2" fill="none"/>`,
   wink:`<circle cx="27" cy="30" r="1.7" fill="#2b1b17"/><path d="M35 30.5q2-2 4 0" stroke="#2b1b17" stroke-width="1.7" fill="none" stroke-linecap="round"/>`,
+  none:'',
   wide:`<circle cx="27" cy="30" r="2.6" fill="#fff"/><circle cx="37" cy="30" r="2.6" fill="#fff"/><circle cx="27.4" cy="30.4" r="1.4" fill="#2b1b17"/><circle cx="37.4" cy="30.4" r="1.4" fill="#2b1b17"/>`}[ey];
  const M={smile:`<path d="M28 37q4 3 8 0" stroke="#2b1b17" stroke-width="1.6" fill="none" stroke-linecap="round"/>`,
   grin:`<path d="M27 36q5 5 10 0z" fill="#7a2a2a"/><path d="M28 36h8" stroke="#fff" stroke-width="1.2"/>`,
@@ -325,6 +338,20 @@ function avPerson(o){
   if(a==='zz')P.push(`<text x="47" y="16" font-size="9" font-weight="700" fill="#fff" font-family="sans-serif">z</text><text x="52" y="10" font-size="7" font-weight="700" fill="#fff" font-family="sans-serif">z</text>`);
   if(a==='tooth')P.push(`<path d="M47 49c-2 0-3 2-2 5l1 6c.2 1 1.2 1 1.4 0l.6-3h1l.6 3c.2 1 1.2 1 1.4 0l1-6c1-3 0-5-2-5-1 0-1 .6-2 .6s-1-.6-2-.6z" fill="#fff" stroke="#888" stroke-width=".8"/>`);
   if(a==='pill')P.push(`<rect x="44" y="52" width="12" height="6" rx="3" transform="rotate(-30 50 55)" fill="#ff6a4a"/><path d="M50 52l0 6" transform="rotate(-30 50 55)" stroke="#fff" stroke-width="1.2"/>`);
+  if(a==='fangs')P.push(`<path d="M29.5 37.4l1 2.6 1-2.4M32.5 37.6l1 2.4 1-2.6" fill="#fff"/>`);
+  if(a==='wizhat')P.push(`<path d="M14 22c6-3 12-4 18-4s12 1 18 4c-3 2-10 3-18 3s-15-1-18-3z" fill="${o.hat||'#3a3aa0'}"/><path d="M20 21L34 0l2 4 8 16c-4 1-8 1.5-12 1.5S24 22 20 21z" fill="${o.hat||'#3a3aa0'}"/><path d="M27 10l1 2 2 .2-1.5 1.4.4 2-1.9-1-1.9 1 .4-2-1.5-1.4 2-.2zM37 15l.7 1.4 1.4.1-1 1 .3 1.4-1.4-.7-1.3.7.3-1.4-1-1 1.4-.1z" fill="#ffd34d"/>`);
+  if(a==='witch')P.push(`<path d="M10 22c7-3 14-4 22-4s15 1 22 4c-4 2-12 3-22 3s-18-1-22-3z" fill="${o.hat||'#2a1a3a'}"/><path d="M20 21l10-18c3 0 4 3 6 6l8 12c-4 1-8 1.5-12 1.5S24 22 20 21z" fill="${o.hat||'#2a1a3a'}"/><path d="M21 19c7 2 15 2 22 0v2c-7 2-15 2-22 0z" fill="#8a3ac4"/>`);
+  if(a==='hood')P.push(`<path d="M15 38c-3-15 5-27 17-27s20 12 17 27c-2-9-3-15-5-17-3-2-8-3-12-3s-9 1-12 3c-2 2-3 8-5 17z" fill="${o.hood||'#f4ede1'}"/><path d="M32 11v6" stroke="${o.trim||'#ffd34d'}" stroke-width="1.6"/>`);
+  if(a==='helmet')P.push(`<path d="M17 30c0-11 7-18 15-18s15 7 15 18h-4c0-5-5-8-11-8s-11 3-11 8z" fill="#c2ccd8" stroke="#6a7a8a" stroke-width="1"/><path d="M32 12V7c4 0 8 2 9 6z" fill="${o.plume||'#c42a3a'}"/><path d="M32 12v10" stroke="#6a7a8a" stroke-width="1.6"/>`);
+  if(a==='circlet')P.push(`<path d="M19 23c4-2 8-3 13-3s9 1 13 3" stroke="#7ac46a" stroke-width="2" fill="none"/><path d="M24 20c1-2 3-3 4-2-1 1-3 2-4 2zM36 18c2-1 4 0 4 2-1 0-3-1-4-2zM31 19l1-3 1 3-1 1z" fill="#7ac46a"/>`);
+  if(a==='halo')P.push(`<ellipse cx="32" cy="8" rx="10" ry="3" fill="none" stroke="#ffd34d" stroke-width="2.4"/>`);
+  if(a==='horns')P.push(`<path d="M22 19c-3-3-4-8-2-12 1 4 4 6 6 8zM42 19c3-3 4-8 2-12-1 4-4 6-6 8z" fill="${o.horn||'#3a2a2a'}"/>`);
+  if(a==='dhorns')P.push(`<path d="M21 20c-6-2-9-7-8-13 3 5 7 6 11 7zM43 20c6-2 9-7 8-13-3 5-7 6-11 7z" fill="${o.horn||'#e8d8b8'}" stroke="rgba(0,0,0,.2)" stroke-width="1"/>`);
+  if(a==='goggles')P.push(`<path d="M18 20h28" stroke="#5a3a2a" stroke-width="3"/><circle cx="26" cy="20" r="4.2" fill="#8fd0e6" stroke="#b8860b" stroke-width="1.6"/><circle cx="38" cy="20" r="4.2" fill="#8fd0e6" stroke="#b8860b" stroke-width="1.6"/>`);
+  if(a==='longbeard')P.push(`<path d="M19 33c0 14 6 24 13 26 7-2 13-12 13-26-3 3-7 5-13 5s-10-2-13-5z" fill="${o.bc||'#f4ede1'}"/><path d="M27 37q5-2 10 0" stroke="${o.bc2||'#c9c2b8'}" stroke-width="2" fill="none"/>`);
+  if(a==='potion')P.push(`<path d="M46 50h6v3l3 5a3 3 0 0 1-2.6 4.4h-6.8A3 3 0 0 1 43 58l3-5z" fill="${o.pot||'#c46ae0'}" stroke="#fff" stroke-width="1"/><path d="M45.5 49h7" stroke="#8a5a3a" stroke-width="2"/><circle cx="48" cy="58" r="1" fill="#fff"/><circle cx="50.5" cy="56" r=".8" fill="#fff"/>`);
+  if(a==='orb')P.push(`<circle cx="44" cy="56" r="6" fill="${o.orb||'#7ac4e8'}" opacity=".9"/><circle cx="42" cy="54" r="1.8" fill="#fff" opacity=".8"/>`);
+  if(a==='slit')P.push(`<ellipse cx="27" cy="30" rx="2.4" ry="2.8" fill="#ffd34d"/><ellipse cx="37" cy="30" rx="2.4" ry="2.8" fill="#ffd34d"/><path d="M27 27.6v4.8M37 27.6v4.8" stroke="#1b0f12" stroke-width="1.2"/>`);
   if(a==='xray')P.push(`<rect x="43" y="46" width="13" height="16" rx="1.5" fill="#1d2a3a" stroke="#9ab" stroke-width="1"/><path d="M49.5 49v10M46 51h7M46 54h7M46 57h7" stroke="#cde" stroke-width="1"/>`);
  }
  return P.join('');
@@ -398,6 +425,20 @@ const PEOPLE={
  peds:['小兒科醫師',{bg:'#f2c14e',hair:'long',hc:'#8a4a2a',acc:['bow'],eyes:'happy',mouth:'grin',blush:1,steth:1}],
  radio:['放射科醫師',{bg:'#2a2a3a',hair:'side',hc:'#c9c2b8',acc:['shades','xray'],mouth:'smirk',skin:2}]
 };
+const FANTASY={
+ healer:['治癒法師',{bg:'#3a6a8a',body:'robe',sc:'#f4ede1',hair:'long',hc:'#e8c070',acc:['hood','orb'],eyes:'happy',mouth:'smile',blush:1,item:'staff',gem:'#86d6bf'}],
+ elf:['精靈藥師',{bg:'#2f6a4a',body:'robe',sc:'#3a8a5a',hair:'long',hc:'#f0dc9a',ears:'elf',acc:['circlet','potion'],eyes:'dot',mouth:'smile',pot:'#86d6bf'}],
+ paladin:['聖騎士',{bg:'#2a3a5a',body:'armor',hair:'short',hc:'#6b3d22',acc:['helmet'],eyes:'dot',mouth:'flat',cape:'#2a4ab0',skin:1}],
+ alchem:['煉金術士',{bg:'#5a3a1a',body:'coat',hair:'messy',hc:'#c45a2a',acc:['goggles','potion','bandaid'],eyes:'wide',mouth:'grin',pot:'#c46ae0'}],
+ archmage:['大巫師',{bg:'#1a1a4a',body:'robe',sc:'#3a3aa0',hair:'bald',hc:'#e8e8e8',acc:['wizhat','longbeard'],eyes:'dot',mouth:'smile',item:'staff',gem:'#ffd34d'}],
+ vampire:['吸血鬼伯爵',{bg:'#2a0a14',body:'collar',hair:'side',hc:'#14080c',skinC:'#e8dcd8',acc:['fangs'],eyes:'dot',mouth:'smirk',cape:'#5a0a1a'}],
+ kitsune:['狐耳巫女',{bg:'#c45a3a',body:'shrine',hair:'long',hc:'#f0a050',ears:'fox',eyes:'happy',mouth:'smile',blush:1}],
+ angel:['天使護士',{bg:'#8ab0e0',body:'scrub',sc:'#f4ede1',hair:'bun',hc:'#f0dc9a',wings:'#ffffff',acc:['halo','ncap'],eyes:'happy',mouth:'grin',blush:1}],
+ imp:['小惡魔學者',{bg:'#3a1a4a',body:'sweater',sc:'#5a2a6a',hair:'short',hc:'#2a1a2a',skinC:'#c47ab0',acc:['horns','glasses','fangs'],eyes:'dot',mouth:'smirk',wings:'#3a1a3a'}],
+ dwarf:['矮人藥劑師',{bg:'#6a4a2a',body:'sweater',sc:'#7a5a3a',hair:'bald',hc:'#c45a2a',acc:['helmet','longbeard','potion'],bc:'#c45a2a',bc2:'#8a3a1a',plume:'#ffd34d',eyes:'dot',mouth:'smile',pot:'#ff6a4a',skin:1}],
+ dragon:['龍族少年',{bg:'#2a4a3a',body:'armor',hair:'messy',hc:'#2a6a4a',acc:['dhorns','slit'],eyes:'none',mouth:'grin',scales:'#3a8a5a',cape:'#1a5a3a'}],
+ witch:['魔藥女巫',{bg:'#7a4a9a',body:'robe',sc:'#4a2a6a',hair:'long',hc:'#8a4ac4',acc:['witch','potion'],eyes:'wink',mouth:'smirk',pot:'#7ae0a0',item:'wand'}]
+};
 const BOSS_AV={
  10:{bg:'#6b5a4a',b:'lumpy',c:'#c9a27a',d:'#8a6a4a',e:'angry',m:'fang',x:['fur','spots']},
  20:{bg:"#1b1020",b:"ghost",c:"#7a5ab0",e:'glow',m:'zig',x:['hood']},
@@ -425,7 +466,7 @@ const EYES=['two','angry','one','sleepy','three','dizzy','two','angry','one'],MO
 function enemyAv(n){if(BOSS_AV[n])return avBeast(BOSS_AV[n]);const ch=Math.floor((n-1)/10),k=(n-1)%10,C=CH_AV[ch];
  const b=C.alt&&k%2?C.alt:C.b;return avBeast({bg:['#2a3a2a','#2a2440','#3a3424','#243440','#3a1a1a','#2a1a3a','#3a3020','#1a2a3a','#1a2a2a','#2a1418'][ch],b,c:C.c[k],e:EYES[k],m:MOUTHS[k],x:XS[k]})}
 
-const PICK_AVA=Object.keys(PEOPLE);
+const PICK_GRP=[['醫院人物',Object.keys(PEOPLE)],['奇幻角色',Object.keys(FANTASY)]];Object.assign(PEOPLE,FANTASY);
 const avKey=k=>(PEOPLE[k]||/^e(0|[1-9][0-9]?|100)$/.test(String(k)))?k:'student';
 const avName=k=>PEOPLE[k]?PEOPLE[k][0]:'';
 const avSvg=k=>{k=avKey(k);if(PEOPLE[k])return avPerson(PEOPLE[k][1]);const n=+k.slice(1);return n?enemyAv(n):avBeast({bg:'#2a1418',b:'ghost',c:'#f4ede1',e:'two',m:'o',x:['qm']})};
@@ -957,7 +998,7 @@ function vHome(){
  <label class="field" style="flex:1;margin:0"><span>你的暱稱</span><input id="nick" maxlength="16" autocomplete="off" placeholder="對手會看到的名字" value="${esc(cfg.nick)}"></label></div>
  <div class="ttrow"><button class="chip" id="ttpick" aria-expanded="${ttOpen}">${ic('crown','i')}稱號：${cfg.tt?esc(ttText(cfg.tt)):'未佩戴'}</button><span class="note">已解鎖 ${Object.keys(TITLES).filter(n=>+n<=stageBest()).length}/10</span></div>
  ${ttOpen?`<div class="tts">${Object.entries(TITLES).map(([n,t])=>{n=+n;const ok=n<=stageBest();return `<button class="ttb" data-tt="${n}" ${ok?'':'disabled'} aria-pressed="${cfg.tt===n}"><b>${ok?esc(t):'？？？'}</b><span>${ok?'打倒 '+esc(STAGES[n-1]):'打倒第 '+n+' 關頭目解鎖'}</span></button>`}).join('')}<button class="ttb" data-tt="0" aria-pressed="${!cfg.tt}"><b>不戴稱號</b><span>名字下面不顯示</span></button></div>`:''}
- ${avOpen?`<div class="avs" role="radiogroup" aria-label="選一個頭像">${PICK_AVA.map(k=>`<button class="avb" data-ava="${k}" role="radio" aria-checked="${cfg.ava===k}" aria-label="${avName(k)}"><span class="avc">${av(k)}<small>${avName(k)}</small></span></button>`).join('')}</div>`:''}
+ ${avOpen?`<div role="radiogroup" aria-label="選一個頭像">${PICK_GRP.map(([t,ks])=>`<h3 class="avh">${t}</h3><div class="avs">${ks.map(k=>`<button class="avb" data-ava="${k}" role="radio" aria-checked="${cfg.ava===k}" aria-label="${avName(k)}"><span class="avc">${av(k)}<small>${avName(k)}</small></span></button>`).join('')}</div>`).join('')}</div>`:''}
  <div class="cols"><div><h2>線上對戰</h2>
  <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
  <div class="row" style="margin-top:10px"><input class="code" id="code" maxlength="4" placeholder="房間碼" autocomplete="off" aria-label="房間碼" style="min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px"><button class="btn" id="join" data-net>加入</button></div>
