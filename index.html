@@ -122,6 +122,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .unlock{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;border:1.5px solid #ffd34d;background:rgba(255,211,77,.08)}
 .unlock>.i{width:32px;height:32px;color:#ffd34d;flex:none}.unlock>div{flex:1;display:flex;flex-direction:column;gap:2px}.unlock b{color:#ffd34d}
 .unlock.new{animation:stamp .7s .4s cubic-bezier(.2,.8,.3,1.2) both}
+.topbtns{display:flex;gap:8px}.topbtns .i{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+.pausepg{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+.pausebox{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;max-width:340px;animation:fadeUp .3s both}
+.pausebox .big{width:56px;height:56px;stroke-width:1.4}.pausebox h2{margin:0}.pausebox .btn.main{min-width:180px}.pausebox .btn .i{width:18px;height:18px;margin-right:6px;vertical-align:-3px}
 .me{display:flex;align-items:flex-end;gap:14px;margin-bottom:14px}
 .avme{padding:0;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute)}
 .avme small{font-size:12px}
@@ -258,6 +262,8 @@ const ICON={
  heavy:'<path d="M13 3l8 8-3.5 3.5-8-8z"/><path d="M11.5 9.5L3 18l3 3 8.5-8.5"/>',
  drain:'<path d="M12 3s6.5 7.2 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.2 12 3 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
  quick:'<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+ pause:'<path d="M8 5v14M16 5v14"/>',
+ play:'<path d="M7 5l12 7-12 7z"/>',
  crown:'<path d="M3 18h18M4 16L3 7l5 4 4-7 4 7 5-4-1 9z"/>',
  poison:'<path d="M9 3h6M10 3v5.5L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9.5V3"/><path d="M7.5 14h9"/>',
  elim:'<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/>',
@@ -584,7 +590,10 @@ function eTick(now){
  return false}
 
 /* ---------- bot ---------- */
-let bot={};
+let bot={},paused=0;
+const canPause=()=>mode==='stage'&&g&&g.st==='play';
+function pauseGame(){if(!canPause()||paused)return;paused=Date.now();lastHtml='';render()}
+function resumeGame(){if(!paused)return;const d=Date.now()-paused;paused=0;phStart+=d;if(bot.t)bot.t+=d;lastHtml='';render()}
 function botTick(now){
  if(mode!=='stage'||!g||g.st!=='play')return false;
  const S=curCfg(),ph=g.ph;
@@ -1204,7 +1213,8 @@ function vBattle(){
  const canPick=g.st==='play'&&g.ph.k==='pick'&&(local||(me!==null&&g.ph.a===me))&&!(pending&&pending.ph===g.ph.id);
  const hand=g.hands[handOwner]||[];
  const title=mode==='stage'?(g.wr?'錯題關・錯題幽靈':`第 ${g.lv} 關・${esc(stageCfg(g.lv).name)}`):local?'同一台雙人':(me===null?'觀戰中':'線上對戰');
- return `<div class="top"><h3>${title}</h3><button class="btn sm" id="quit">離開</button></div>
+ if(paused&&canPause())return `<div class="pausepg"><div class="pausebox">${ic('pause','i big')}<h2>暫停中</h2><p class="note">${title}・${g.hp[0]} 血 對 ${g.hp[1]} 血。計時和對手都停住了，按繼續回到剛才那一步。</p><button class="btn main" id="resume">${ic('play','i')}繼續</button><button class="btn sm" id="quit">離開這關</button></div></div>`;
+ return `<div class="top"><h3>${title}</h3><span class="topbtns">${canPause()?`<button class="btn sm" id="pause" aria-label="暫停">${ic('pause','i')}暫停</button>`:''}<button class="btn sm" id="quit">離開</button></span></div>
  ${O?.gone?`<div class="panel" role="status">${O.role==='host'?'對手斷線了。他重新連上就會接著打，也可以按「離開」。':'和房主的連線斷了，正在等他回來，也可以按「離開」。'}</div>`:''}
  ${plBar(opp,false)}
  <div class="mid"><span class="clock" id="clk">3:00</span><div class="tbar" id="tb"><i></i></div></div>
@@ -1278,7 +1288,7 @@ function clock(){
  if(mode==='chal'){if(!C||C.k==='done')return;const cd=C.cards[C.i],dur=cd.e==='quick'?T_QUICK:T_ANS,el=C.k==='ans'?Date.now()-C.t0:0;const left=Math.max(0,MATCH-C.used-el);
   c.textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');const r=C.k==='ans'?Math.max(0,1-el/dur):0;b.firstElementChild.style.width=(r*100)+'%';b.classList.toggle('hot',r<.3&&C.k==='ans');return}
  if(!g||!g.ph)return;
- const el=Date.now()-phStart;
+ const el=(paused||Date.now())-phStart;
  const left=g.st==='play'?Math.max(0,(g.left??MATCH)-el):0;
  c.textContent=g.noClock?(g.wr?'錯題關':`第 ${g.lv} 關`):Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
  const r=g.st==='play'&&g.ph.dur?Math.max(0,1-el/g.ph.dur):0;
@@ -1315,7 +1325,9 @@ document.addEventListener('click',e=>{
   case 'wrongGo':startWrong();break;
   case 'tolist':mode='stages';g=null;lastHtml='';render();break;
   case 'again':if(mode==='stage'){if(g.wr)startWrong();else startStage(g.lv);break}if(mode==='online'){O.again=g.gid;O.gr.presence({again:g.gid}).catch(()=>{});lastHtml='';render()}else{newGame(g.names,g.subs,g.old);changed()}break;
-  case 'quit':if(mode==='online')leaveRoom(false);else if(mode==='stage'){mode='stages';g=null;lastHtml='';render()}else{mode='home';g=null;C=null;lastHtml='';render()}break;
+  case 'pause':pauseGame();break;
+  case 'resume':resumeGame();break;
+  case 'quit':paused=0;if(mode==='online')leaveRoom(false);else if(mode==='stage'){mode='stages';g=null;lastHtml='';render()}else{mode='home';g=null;C=null;lastHtml='';render()}break;
   case 'cmk':{const ids=shuffle(pool(cfg.subs,cfg.old)).slice(0,N_CH);chalStart('make',ids.map(q=>({q,e:randEff(BASE)})),null);break}
   case 'ctake':{const o=dec($('#ccode').value);if(!o){flash='這串碼讀不出來。要整串貼上，從 QC1. 開始。';lastHtml='';render();break}
    if(o.r2){C={role:'view',cards:o.cards,opp:o,k:'done',rec:[],chs:[]};mode='chal';render()}else chalStart('take',o.cards,o);break}
@@ -1323,6 +1335,7 @@ document.addEventListener('click',e=>{
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(done,()=>{ta.select();const m=$('#copied');if(m)m.textContent='已選取，長按複製'});else{ta.select();const m=$('#copied');if(m)m.textContent='已選取，長按複製'}break}
  }
 });
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
 setInterval(()=>{
  const now=Date.now();
  chalTick(now);
@@ -1334,7 +1347,7 @@ setInterval(()=>{
   if(O.role==='host'&&O.startAt&&now>=O.startAt){O.startAt=0;newGame([nick(),g.names[1]],g.subs,g.old,true);changed()}
  }
  if(mode==='home'&&net==='mqtt'&&now%2000<200)homeStatus();
- if(g&&owner()){let ch=false;ch=eTick(now)||ch;ch=botTick(now)||ch;if(ch)changed()}
+ if(g&&owner()&&!paused){let ch=false;ch=eTick(now)||ch;ch=botTick(now)||ch;if(ch)changed()}
  clock();
 },200);
 
