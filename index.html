@@ -254,6 +254,10 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .bt .stage{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px;gap:8px}
 .bt .mybar{margin-top:6px}.bt .hl{margin:6px 0 0;font-size:12px}
 .bt .hand{margin-top:6px}
+.bt .stage>p,.bt .stage .say{margin:0}
+.hand.mini{display:flex;gap:6px;flex-wrap:nowrap;overflow:hidden}
+.hmini{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;background:var(--card);color:var(--cink);opacity:.6;font-size:13px;font-weight:700;white-space:nowrap}.hmini .i{width:15px;height:15px}
+.bt .hand::-webkit-scrollbar,.bt .stage::-webkit-scrollbar{display:none}.bt .hand,.bt .stage{scrollbar-width:none}
 body.inbt{overflow:hidden}body.inbt .wrap{padding:12px}
 @media(max-width:700px){
  .bt .pl{padding:6px 10px}.bt .pl .av{width:30px;height:30px}
@@ -1240,7 +1244,7 @@ function vBattle(){
  <div class="stage">${vStage(me)}</div>
  ${mode==='online'?'<p class="note" id="nl" style="margin:8px 0 0"></p>':''}
  <div class="mybar">${plBar(view,me!==null&&!local)}</div>
- ${me===null&&!local?'':`<p class="note hl">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p><div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}</div>`}
+ ${me===null&&!local?'':`<p class="note hl">${local?esc(g.names[handOwner])+' 的手牌':'你的手牌'}</p>${(g.ph.k==='ans'||g.ph.k==='chg')&&!canPick?`<div class="hand mini">${hand.map(c=>`<span class="hmini">${ic(c.e,'i')}${EFF[c.e].n}</span>`).join('')}</div>`:`<div class="hand${canPick?' go':''}">${hand.map((c,i)=>card(c,i,canPick,handOwner)).join('')}</div>`}`}</div>`}
 function vStages(){
  const best=stageBest(),cur=Math.min(NST,best+1),wl=wrongList().length;
  return `<div class="top"><h3>關卡模式</h3><button class="btn sm" id="quit">回首頁</button></div>
@@ -1295,7 +1299,7 @@ function render(){
  const keep=document.activeElement&&document.activeElement.id;
  const st0=$('.bt .stage'),sk=g&&g.ph?g.gid+'-'+g.ph.id+'-'+g.ph.k:'',sy=st0&&st0.dataset.k===sk?st0.scrollTop:0;
  app.innerHTML=h;lastHtml=h;
- const bt=!!$('.bt');document.body.classList.toggle('inbt',bt);if(bt){const st=$('.bt .stage');if(st){st.dataset.k=sk;st.scrollTop=sy}}
+ const bt=!!$('.bt');if(bt&&!document.body.classList.contains('inbt'))window.scrollTo(0,0);document.body.classList.toggle('inbt',bt);if(bt){const st=$('.bt .stage');if(st){st.dataset.k=sk;st.scrollTop=sy}}
  if(keep&&$('#'+keep)&&(keep==='nick'||keep==='code'||keep==='ccode')){const el=$('#'+keep);el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}
  if(mode==='home')homeStatus();
  clock();
