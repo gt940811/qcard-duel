@@ -884,7 +884,7 @@ setInterval(()=>{
 },200);
 
 /* ---------- start ---------- */
-fetch('cards.json').then(r=>r.json()).then(d=>{
+fetch('cards.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{
  DATA=d;
  if(!Array.isArray(cfg.subs))cfg.subs=DATA.map(S=>S.id);
  cfg.subs=cfg.subs.filter(id=>DATA.some(S=>S.id===id));
