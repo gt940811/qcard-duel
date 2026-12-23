@@ -107,7 +107,12 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .av.sm{width:30px;height:30px}
 .av.lg{width:64px;height:64px}
 .ovav{display:flex;align-items:center;gap:14px;margin-bottom:6px;font:800 16px/1 "Noto Serif TC",serif;color:var(--mute)}
-.avs{display:flex;flex-wrap:wrap;gap:10px}
+.avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:4px 0 16px;animation:fadeUp .3s both}
+.avc{display:flex;flex-direction:column;align-items:center;gap:4px}.avc small{font-size:12px;color:var(--mute);white-space:nowrap}
+.me{display:flex;align-items:flex-end;gap:14px;margin-bottom:14px}
+.avme{padding:0;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute)}
+.avme small{font-size:12px}
+.av.xl{width:64px;height:64px;box-shadow:0 0 0 3px var(--ink)}
 .avb{padding:0;border:none;background:none;border-radius:50%;opacity:.7;transition:transform .15s,opacity .15s}
 .avb .av{width:52px;height:52px}
 .avb[aria-checked="true"]{opacity:1;transform:scale(1.08)}.avb[aria-checked="true"] .av{box-shadow:0 0 0 3px var(--ink)}
@@ -904,13 +909,13 @@ function fxCheck(){
   const aEl=ph.a===view?bot:top,dEl=ph.a===view?top:bot;
   const taker=g.res.ok?ph.a:1-ph.a;
   fxAttack(ph.c.e,aEl,dEl,g.res.ok,mode!=='local'&&me!==null&&taker===me,g.res.dd[ph.a],g.res.dd[1-ph.a]);
-  if(g.res.fx&&g.res.fx.length){const barOf=p=>p===view?bot:top;setTimeout(()=>fxExtras(g.res.fx,barOf),(ph.c.e==='heavy'?560:430)+(g.res.ok?900:700))}
+  if(g.res.fx&&g.res.fx.length){const barOf=p=>p===view?bot:top,fl=g.res.fx;setTimeout(()=>fxExtras(fl,barOf),(ph.c.e==='heavy'?560:430)+(g.res.ok?900:700))}
  }}
 
 /* ---------- views ---------- */
 const hpShown={};
 const seenA=new Set();const once=k=>{if(seenA.has(k))return false;if(seenA.size>800)seenA.clear();seenA.add(k);return true};
-let flash='';
+let flash='',avOpen=false;
 function alertLine(t){flash=t}
 function subChips(){return DATA.map(S=>{const n=S.q.filter(q=>cfg.old||!q.old).length;return `<button class="chip" data-sub="${esc(S.id)}" aria-pressed="${cfg.subs.includes(S.id)}">${esc(S.name)} ${n}</button>`}).join('')}
 function poolCount(){return pool(cfg.subs,cfg.old).length}
@@ -932,8 +937,9 @@ function vHome(){
  return `<section class="hero"><div><h1>題卡對決</h1><p>把期末考古題變成卡牌丟給對手。他答錯就扣血，答對就反擊你。一局三分鐘，血多的人贏。</p></div>
  <div class="fan" aria-hidden="true">${['heavy','drain','atk'].map((k,i)=>`<div class="c"><b>${EFF[k].n}</b><small>${['病理','藥理','生理'][i]}</small><small>${EFF[k].d}</small>${ic(k,'i big')}</div>`).join('')}</div></section>
  ${flash?`<div class="panel" role="status">${esc(flash)}</div>`:''}
- <div class="panel"><label class="field"><span>你的暱稱</span><input id="nick" maxlength="16" autocomplete="off" placeholder="對手會看到的名字" value="${esc(cfg.nick)}"></label>
- <div class="field"><span>你的頭像</span><div class="avs" role="radiogroup" aria-label="頭像">${PICK_AVA.map(k=>`<button class="avb" data-ava="${k}" role="radio" aria-checked="${cfg.ava===k}" aria-label="${avName(k)}" title="${avName(k)}">${av(k)}</button>`).join('')}</div></div>
+ <div class="panel"><div class="me"><button class="avme" id="avpick" aria-expanded="${avOpen}" aria-label="頭像：${avName(cfg.ava)}，點一下換頭像">${av(cfg.ava,'av xl')}<small>${avOpen?'收起':'換頭像'}</small></button>
+ <label class="field" style="flex:1;margin:0"><span>你的暱稱</span><input id="nick" maxlength="16" autocomplete="off" placeholder="對手會看到的名字" value="${esc(cfg.nick)}"></label></div>
+ ${avOpen?`<div class="avs" role="radiogroup" aria-label="選一個頭像">${PICK_AVA.map(k=>`<button class="avb" data-ava="${k}" role="radio" aria-checked="${cfg.ava===k}" aria-label="${avName(k)}"><span class="avc">${av(k)}<small>${avName(k)}</small></span></button>`).join('')}</div>`:''}
  <div class="cols"><div><h2>線上對戰</h2>
  <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
  <div class="row" style="margin-top:10px"><input class="code" id="code" maxlength="4" placeholder="房間碼" autocomplete="off" aria-label="房間碼" style="min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--felt);color:var(--ink);padding:0 12px"><button class="btn" id="join" data-net>加入</button></div>
@@ -1084,11 +1090,12 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;
  flash='';
  if(t.dataset.sub){const id=t.dataset.sub;cfg.subs=cfg.subs.includes(id)?cfg.subs.filter(x=>x!==id):[...cfg.subs,id];LS.set('subs',cfg.subs);lastHtml='';render();return}
- if(t.dataset.ava){cfg.ava=avKey(t.dataset.ava);LS.set('ava',cfg.ava);if(room)room.presence({ava:cfg.ava}).catch(()=>{});lastHtml='';render();return}
+ if(t.dataset.ava){cfg.ava=avKey(t.dataset.ava);LS.set('ava',cfg.ava);avOpen=false;if(room)room.presence({ava:cfg.ava}).catch(()=>{});lastHtml='';render();return}
  if(t.dataset.pick!=null){act('pick',+t.dataset.pick);return}
  if(t.dataset.ans!=null){if(mode==='chal')chalAns(+t.dataset.ans);else act('ans',+t.dataset.ans);return}
  if(t.dataset.lv){const n=+t.dataset.lv;if(n>=1&&n<=NST&&n<=stageBest()+1)startStage(n);return}
  switch(t.id){
+  case 'avpick':avOpen=!avOpen;lastHtml='';render();break;
   case 'old':cfg.old=!cfg.old;LS.set('old',cfg.old);lastHtml='';render();break;
   case 'vb':mode='stages';g=null;lastHtml='';render();break;
   case 'vl':mode='local';newGame(['玩家一','玩家二'],cfg.subs,cfg.old,false,{av:[cfg.ava,'owl']});render();break;
