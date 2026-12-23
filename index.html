@@ -109,6 +109,18 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .ovav{display:flex;align-items:center;gap:14px;margin-bottom:6px;font:800 16px/1 "Noto Serif TC",serif;color:var(--mute)}
 .avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:10px;margin:4px 0 16px;animation:fadeUp .3s both}
 .avc{display:flex;flex-direction:column;align-items:center;gap:4px}.avc small{font-size:12px;color:var(--mute);white-space:nowrap}
+.ttl{display:block;font-size:11px;font-weight:600;color:#ffd34d;letter-spacing:.5px;margin-top:1px}
+.plist .ttl{display:inline;margin-left:6px}
+.ttrow{display:flex;align-items:center;gap:10px;margin:-4px 0 12px}
+.ttrow .chip .i{width:16px;height:16px;margin-right:4px;vertical-align:-3px}
+.tts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:0 0 16px;animation:fadeUp .3s both}
+.ttb{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);text-align:start}
+.ttb b{color:#ffd34d;font-size:15px}.ttb span{font-size:12px;color:var(--mute)}
+.ttb[aria-pressed="true"]{border-color:#ffd34d;box-shadow:0 0 0 1px #ffd34d}
+.ttb:disabled{opacity:.45}.ttb:disabled b{color:var(--mute)}
+.unlock{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;border:1.5px solid #ffd34d;background:rgba(255,211,77,.08)}
+.unlock>.i{width:32px;height:32px;color:#ffd34d;flex:none}.unlock>div{flex:1;display:flex;flex-direction:column;gap:2px}.unlock b{color:#ffd34d}
+.unlock.new{animation:stamp .7s .4s cubic-bezier(.2,.8,.3,1.2) both}
 .me{display:flex;align-items:flex-end;gap:14px;margin-bottom:14px}
 .avme{padding:0;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--mute)}
 .avme small{font-size:12px}
@@ -243,6 +255,7 @@ const ICON={
  heavy:'<path d="M13 3l8 8-3.5 3.5-8-8z"/><path d="M11.5 9.5L3 18l3 3 8.5-8.5"/>',
  drain:'<path d="M12 3s6.5 7.2 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 10.2 12 3 12 3z"/><path d="M9 14.5a3 3 0 0 0 3 3"/>',
  quick:'<path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12z"/>',
+ crown:'<path d="M3 18h18M4 16L3 7l5 4 4-7 4 7 5-4-1 9z"/>',
  poison:'<path d="M9 3h6M10 3v5.5L5 18a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9.5V3"/><path d="M7.5 14h9"/>',
  elim:'<circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.5 8.5L20 19M8.5 15.5L20 5"/>',
  swap:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
@@ -432,6 +445,9 @@ const EFF={
 const BASE=['atk','heavy','drain','quick'];
 const SK={regen:{n:'肉芽腫',d:'每回合回 2 血'},nodrain:{n:'免疫抑制',d:'你的吸血回血和護盾沒有效果'},parasite:{n:'寄生',d:'他出的牌你答錯會中毒 2 回合'},storm:{n:'風暴',d:'每回合雙方各扣 2 血'},shock:{n:'休克',d:'你作答和蓄力只有 12 秒'},capsule:{n:'包膜',d:'開場有護盾，每 3 回合再長一次'},resist:{n:'胰島素阻抗',d:'你出的牌他答對時，反擊變 1.5 倍'},fog:{n:'迷霧',d:'你看不到手牌上的題目，蓄力時才看得到'},mdr:{n:'抗藥',d:'你的重擊對他只有一半傷害'}};
 const BOSS_SK={10:['regen'],20:['nodrain'],30:['parasite'],40:['storm'],50:['shock'],60:['capsule'],70:['resist'],80:['fog'],90:['mdr']};
+const TITLES={10:'抗結核鬥士',20:'免疫守護者',30:'驅蟲大師',40:'風暴止息者',50:'急救英雄',60:'腫瘤剋星',70:'代謝調控師',80:'記憶之光',90:'抗藥終結者',100:'考古題之神'};
+const ttKey=k=>TITLES[+k]?+k:0;
+const ttText=k=>TITLES[ttKey(k)]||'';
 function bossSkills(n){if(n===100){const k=shuffle(Object.keys(SK));return k.slice(0,2)}return BOSS_SK[n]||[]}
 const T_SHOCK=12000;
 const L='ABCDE';
@@ -442,7 +458,7 @@ const NST=STAGES.length;
 function stageCfg(n){const boss=n%10===0,t=(n-1)/99,tn=1+(n-1)*19/99;return {n,name:STAGES[n-1],boss,hp:Math.round(24+(n-1)*.45+(boss&&n<100?8:0)+Math.max(0,16-(n-1)*.3)),acc:Math.min(.9,.35+t*.4+(boss&&n<100?.04:0)),pick:[Math.max(700,2600-tn*90),Math.max(1500,4400-tn*120)],ans:[Math.max(1500,5000-tn*150),Math.max(3000,11000-tn*350)],heavy:Math.min(.85,.15+tn*.035)}}
 const stageBest=()=>Math.max(0,Math.min(NST,LS.get('stage',0)|0));
 let DATA=[];
-const cfg={ava:avKey(LS.get('ava','student')),nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
+const cfg={tt:ttKey(LS.get('tt',0)),ava:avKey(LS.get('ava','student')),nick:LS.get('nick',''),subs:LS.get('subs',null),old:LS.get('old',false)};
 
 /* ---------- question pool ---------- */
 const getQ=id=>{const [s,i]=String(id).split(':').map(Number);const S=DATA[s];return S&&S.q[i]?{...S.q[i],sub:S.name}:null};
@@ -463,7 +479,7 @@ const has=k=>!!(g&&g.boss&&g.boss.includes(k));
 function newGame(names,subs,old,keep,opt){
  opt=opt||{};
  const prev=g||{};
- g={st:'play',names,av:(opt.av||(keep&&prev.av)||[cfg.ava,'student']).map(avKey),subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:opt.max?opt.max.slice():[HP,HP],max:opt.max?opt.max.slice():[HP,HP],lv:opt.lv||0,noClock:!!opt.noClock,wr:opt.wl?1:0,wl:opt.wl||null,boss:opt.boss||null,chg:!!opt.chg,sh:[0,opt.boss&&opt.boss.includes('capsule')?1:0],psn:[0,0],turn:0,cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:opt.noClock?0:MATCH,res:null,hist:[],win:null,gid:Date.now()};
+ g={st:'play',names,tt:(opt.tt||(keep&&prev.tt)||[cfg.tt,0]).map(ttKey),av:(opt.av||(keep&&prev.av)||[cfg.ava,'student']).map(avKey),subs,old,gp:keep?prev.gp:undefined,gtok:keep?prev.gtok:undefined,hp:opt.max?opt.max.slice():[HP,HP],max:opt.max?opt.max.slice():[HP,HP],lv:opt.lv||0,noClock:!!opt.noClock,wr:opt.wl?1:0,wl:opt.wl||null,boss:opt.boss||null,chg:!!opt.chg,sh:[0,opt.boss&&opt.boss.includes('capsule')?1:0],psn:[0,0],turn:0,cor:[0,0],tot:[0,0],hands:[[],[]],ph:{id:(prev.ph?.id||0)+1,k:'pick',a:Math.random()<.5?0:1,dur:T_PICK},left:opt.noClock?0:MATCH,res:null,hist:[],win:null,gid:Date.now()};
  H={deck:shuffle(opt.wl?opt.wl.slice():pool(subs,old)),end:opt.noClock?Infinity:Date.now()+MATCH};
  for(let p=0;p<2;p++)for(let i=0;i<4;i++)g.hands[p].push(draw());
  phStart=Date.now();
@@ -509,7 +525,7 @@ function eAns(p,ch){
  g.res={ch,ok,dd,main,healed,notes,fx:fxl};g.hist.push({q:c.q,e:c.e,d,ch,ok});
  if(g.hist.length>20)g.hist.shift();
  phase('rev',{c,dur:T_REV+(notes.length?1000:0)});return true}
-function finish(){g.st='over';g.sh=[0,0];g.psn=[0,0];setTimeout(()=>{if(mode==='stage'&&g&&!g.wr&&g.win===0&&g.lv>stageBest())LS.set('stage',g.lv)},0);const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
+function finish(){if(mode==='stage'&&!g.wr&&g.lv&&TITLES[g.lv]&&g.hp[1]<=0&&g.hp[0]>0&&g.lv>stageBest())g.newTt=g.lv;g.st='over';g.sh=[0,0];g.psn=[0,0];setTimeout(()=>{if(mode==='stage'&&g&&!g.wr&&g.win===0&&g.lv>stageBest())LS.set('stage',g.lv)},0);const [a,b]=g.hp;g.win=a!==b?(a>b?0:1):(g.cor[0]!==g.cor[1]?(g.cor[0]>g.cor[1]?0:1):-1);g.ph={...g.ph,id:g.ph.id+1,k:'end'}}
 function eTick(now){
  if(!g||g.st!=='play')return false;
  const el=now-phStart,k=g.ph.k;
@@ -689,8 +705,8 @@ async function enterRoom(name,role,quick){
   const gr=await room.join(name);
   flash='';O={gr,name,role,quick,tok:Math.random().toString(36).slice(2,12),me:null,n:Date.now(),last:0,gone:false,peers:[],lastG:null};
   mode='online';g=null;pending=null;
-  if(role==='host'){g={st:'wait',names:[nick(),''],av:[cfg.ava,'student'],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
-  else gr.presence({nick:nick(),role:'guest',tok:O.tok,ava:cfg.ava}).catch(()=>{});
+  if(role==='host'){g={st:'wait',names:[nick(),''],av:[cfg.ava,'student'],tt:[cfg.tt,0],subs:cfg.subs,old:cfg.old,ph:{id:0,k:'wait'}};publish()}
+  else gr.presence({nick:nick(),role:'guest',tok:O.tok,ava:cfg.ava,tt:cfg.tt}).catch(()=>{});
   gr.onPeers(onRoom,()=>{if(O)O.gone=true;render()});
   render();
   if(quick)setTimeout(()=>{if(O&&O.gr===gr&&(!g||g.st==='wait')&&!O.peers.some(p=>!p.isMe&&p.kind==='viewer')){leaveRoom(true)}},8000);
@@ -705,7 +721,7 @@ function onRoom(ch){
  const ps=ch.peers.filter(p=>p.kind==='viewer');O.peers=ps;O.me=myPeer(ch.peers)||O.me;
  if(O.role==='host'){
   let gp=g.gp&&ps.find(p=>p.peer===g.gp);
-  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.gtok=gp?gp.presence.tok:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';g.av=[cfg.ava,avKey(gp&&gp.presence.ava)];publish()}
+  if(!gp&&g.st==='wait'){gp=ps.filter(p=>!p.isMe&&p.presence?.role==='guest').sort((a,b)=>a.peer<b.peer?-1:1)[0];g.gp=gp?gp.peer:undefined;g.gtok=gp?gp.presence.tok:undefined;g.names[1]=gp?String(gp.presence.nick||'同學').slice(0,16):'';g.av=[cfg.ava,avKey(gp&&gp.presence.ava)];g.tt=[cfg.tt,ttKey(gp&&gp.presence.tt)];publish()}
   if(!gp&&g.st!=='wait'&&g.gtok){gp=ps.find(p=>!p.isMe&&p.presence?.role==='guest'&&p.presence?.tok===g.gtok);if(gp){g.gp=gp.peer;publish()}}
   O.gone=g.st!=='wait'&&!gp;
   const a=gp?.presence?.act;
@@ -915,7 +931,7 @@ function fxCheck(){
 /* ---------- views ---------- */
 const hpShown={};
 const seenA=new Set();const once=k=>{if(seenA.has(k))return false;if(seenA.size>800)seenA.clear();seenA.add(k);return true};
-let flash='',avOpen=false;
+let flash='',avOpen=false,ttOpen=false;
 function alertLine(t){flash=t}
 function subChips(){return DATA.map(S=>{const n=S.q.filter(q=>cfg.old||!q.old).length;return `<button class="chip" data-sub="${esc(S.id)}" aria-pressed="${cfg.subs.includes(S.id)}">${esc(S.name)} ${n}</button>`}).join('')}
 function poolCount(){return pool(cfg.subs,cfg.old).length}
@@ -939,6 +955,8 @@ function vHome(){
  ${flash?`<div class="panel" role="status">${esc(flash)}</div>`:''}
  <div class="panel"><div class="me"><button class="avme" id="avpick" aria-expanded="${avOpen}" aria-label="頭像：${avName(cfg.ava)}，點一下換頭像">${av(cfg.ava,'av xl')}<small>${avOpen?'收起':'換頭像'}</small></button>
  <label class="field" style="flex:1;margin:0"><span>你的暱稱</span><input id="nick" maxlength="16" autocomplete="off" placeholder="對手會看到的名字" value="${esc(cfg.nick)}"></label></div>
+ <div class="ttrow"><button class="chip" id="ttpick" aria-expanded="${ttOpen}">${ic('crown','i')}稱號：${cfg.tt?esc(ttText(cfg.tt)):'未佩戴'}</button><span class="note">已解鎖 ${Object.keys(TITLES).filter(n=>+n<=stageBest()).length}/10</span></div>
+ ${ttOpen?`<div class="tts">${Object.entries(TITLES).map(([n,t])=>{n=+n;const ok=n<=stageBest();return `<button class="ttb" data-tt="${n}" ${ok?'':'disabled'} aria-pressed="${cfg.tt===n}"><b>${ok?esc(t):'？？？'}</b><span>${ok?'打倒 '+esc(STAGES[n-1]):'打倒第 '+n+' 關頭目解鎖'}</span></button>`}).join('')}<button class="ttb" data-tt="0" aria-pressed="${!cfg.tt}"><b>不戴稱號</b><span>名字下面不顯示</span></button></div>`:''}
  ${avOpen?`<div class="avs" role="radiogroup" aria-label="選一個頭像">${PICK_AVA.map(k=>`<button class="avb" data-ava="${k}" role="radio" aria-checked="${cfg.ava===k}" aria-label="${avName(k)}"><span class="avc">${av(k)}<small>${avName(k)}</small></span></button>`).join('')}</div>`:''}
  <div class="cols"><div><h2>線上對戰</h2>
  <div class="row">${seeking?`<button class="btn main" id="unseek">取消配對</button>`:`<button class="btn main" id="seek" data-net>${ic('link')}快速配對</button>`}<button class="btn" id="mk" data-net>建立房間</button></div>
@@ -962,7 +980,7 @@ function plBar(p,me){
  const d=g.res&&g.ph.k==='rev'?g.res.dd[p]:0;
  const fx=d&&once('hp'+g.gid+g.ph.id+'-'+p)?(d<0?' hit':' heal'):'';
  const hk=g.gid+'-'+p,from=hpShown[hk]??g.hp[p];hpShown[hk]=g.hp[p];
- return `<div class="pl${turn?' turn':''}${fx}">${av(g.av&&g.av[p])}<span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}</span>${g.sh&&g.sh[p]?'<span class="tag st">'+ic('shield','i s')+'盾</span>':''}${g.psn&&g.psn[p]?'<span class="tag st">'+ic('poison','i s')+g.psn[p]+'</span>':''}<div class="hp${g.hp[p]<=mx(p)*.3?' low':''}" data-from="${from}" data-to="${g.hp[p]}" data-max="${mx(p)}"><b style="width:${from/mx(p)*100}%"></b><i style="width:${from/mx(p)*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
+ return `<div class="pl${turn?' turn':''}${fx}">${av(g.av&&g.av[p])}<span class="nm">${esc(g.names[p]||'等待中')}${me?' <span class="tag">你</span>':''}${g.tt&&ttText(g.tt[p])?`<small class="ttl">${esc(ttText(g.tt[p]))}</small>`:''}</span>${g.sh&&g.sh[p]?'<span class="tag st">'+ic('shield','i s')+'盾</span>':''}${g.psn&&g.psn[p]?'<span class="tag st">'+ic('poison','i s')+g.psn[p]+'</span>':''}<div class="hp${g.hp[p]<=mx(p)*.3?' low':''}" data-from="${from}" data-to="${g.hp[p]}" data-max="${mx(p)}"><b style="width:${from/mx(p)*100}%"></b><i style="width:${from/mx(p)*100}%"></i></div><span class="num pop">${g.hp[p]}${fx?`<em class="${d<0?'m':'p'}">${d>0?'+':''}${d}</em>`:''}</span><span class="sc">答對 ${g.cor[p]}/${g.tot[p]}</span></div>`}
 function card(c,i,can,own){const q=getQ(c.q),E=EFF[c.e],nw=once('hc'+(g&&g.gid)+own+c.q+c.e),fog=mode==='stage'&&own===0&&has('fog');return `<button class="hc${nw?' new':''}" style="--i:${i}" data-pick="${i}" ${can?'':'disabled'} aria-label="${esc(E.n)}，${esc(q?.sub)}"><span class="t">${ic(c.e)}${E.n}</span><span class="s">${fog?'迷霧中':esc(q?.sub)}</span><span class="p">${fog?'看不到題目，出牌蓄力時才看得到':esc(q?.s)}</span><span class="d">${E.d}</span></button>`}
 function optsHtml(q,o){return `<div class="opts${o.fade?' new':''}">${q.o.map((t,i)=>{let cl='';if(o.key&&q.k.includes(i))cl+=' key'+(o.anim?' new':'');if(o.bad===i)cl+=' bad'+(o.anim?' new':'');if(o.mine===i)cl+=' mine';const cut=(o.cut||[]).includes(i);if(cut)cl+=' cut';return `<button class="opt${cl}" data-ans="${i}" ${o.can&&!cut?'':'disabled'}><b>${L[i]}</b><span>${esc(t)}</span></button>`}).join('')}</div>`}
 function vStage(me){
@@ -1012,11 +1030,11 @@ function vBattle(){
 function vStages(){
  const best=stageBest(),cur=Math.min(NST,best+1),wl=wrongList().length;
  return `<div class="top"><h3>關卡模式</h3><button class="btn sm" id="quit">回首頁</button></div>
- <div class="panel"><p style="margin:0 0 6px">已過 <b>${best}</b>/${NST} 關。不限時，把對手打到 0 血才過關；每章第 10 關是頭目，血更多、更會答，還有專屬技能。</p><p class="note" style="margin:0 0 10px">你出牌前要先自己答那張卡的題目（蓄力），答對傷害變 1.5 倍。出題範圍照首頁的設定，進度存在這台裝置的瀏覽器裡。</p>
+ <div class="panel"><p style="margin:0 0 6px">已過 <b>${best}</b>/${NST} 關。不限時，把對手打到 0 血才過關；每章第 10 關是頭目，血更多、更會答，還有專屬技能，打倒就解鎖稱號（已解鎖 ${Object.keys(TITLES).filter(n=>+n<=best).length}/10）。</p><p class="note" style="margin:0 0 10px">你出牌前要先自己答那張卡的題目（蓄力），答對傷害變 1.5 倍。出題範圍照首頁的設定，進度存在這台裝置的瀏覽器裡。</p>
  <div class="wbox"><div><b>錯題關</b><span class="note">${wl?`錯題本有 ${wl} 題。這關只出這些題，答對就從錯題本移除。`:'打關卡答錯的題會收進錯題本，收到題目就能打這關。'}</span></div><button class="btn sm${wl?' main':''}" id="wrongGo" ${wl?'':'disabled'}>開始</button></div>
  ${CHAPTERS.map((cn,c)=>{const lo=c*10+1,hi=c*10+10,doneN=Math.max(0,Math.min(10,best-c*10));
   return `<details class="chap"${cur>=lo&&cur<=hi?' open':''}><summary><b>第 ${c+1} 章・${esc(cn)}</b><span>${lo}–${hi} 關・${doneN}/10${lo>best+1?'・未解鎖':''}</span></summary><div class="stages">${STAGES.slice(lo-1,hi).map((nm,k)=>{const n=lo+k,S=stageCfg(n),open=n<=best+1;const cls=(n<=best?' done':n===best+1?' next':'')+(S.boss?' boss':'');
-  return `<button class="stg${cls}" data-lv="${n}" ${open?'':'disabled'} aria-label="第 ${n} 關 ${esc(nm)}${open?'':'，尚未解鎖'}">${av('e'+n,'av stgav')}<b>${n}</b><span>${esc(nm)}${S.boss?'・頭目':''}</span><span>${S.hp} 血・答對率約 ${Math.round(S.acc*100)}%</span>${S.boss?`<span class="skl">${n===100?'技能：隨機兩個前面頭目的技能':'技能：'+BOSS_SK[n].map(k=>SK[k].n+'，'+SK[k].d).join('')}</span>`:''}</button>`}).join('')}</div></details>`}).join('')}</div>`}
+  return `<button class="stg${cls}" data-lv="${n}" ${open?'':'disabled'} aria-label="第 ${n} 關 ${esc(nm)}${open?'':'，尚未解鎖'}">${av('e'+n,'av stgav')}<b>${n}</b><span>${esc(nm)}${S.boss?'・頭目':''}</span><span>${S.hp} 血・答對率約 ${Math.round(S.acc*100)}%</span>${S.boss?`<span class="skl">${n===100?'技能：隨機兩個前面頭目的技能':'技能：'+BOSS_SK[n].map(k=>SK[k].n+'，'+SK[k].d).join('')}</span><span class="skl">稱號：${n<=best?esc(TITLES[n]):'打倒後解鎖'}</span>`:''}</button>`}).join('')}</div></details>`}).join('')}</div>`}
 function vOver(){
  const me=meIdx(),N=g.names,w=g.win;
  let t;if(w===-1)t='平手';else if(mode==='local')t=`${N[w]} 獲勝`;else if(me===null)t=`${N[w]} 獲勝`;else t=w===me?'你贏了':'你輸了';
@@ -1034,7 +1052,7 @@ function vOver(){
  }else reRow='<button class="btn main" id="again">再來一局</button>';
  return `<div class="top"><h3>本局結束</h3><button class="btn sm" id="quit">回首頁</button></div>
  <div class="over panel"><div class="ovav">${av(g.av&&g.av[0],'av lg')}<span>VS</span>${av(g.av&&g.av[1],'av lg')}</div><h2${once('ov'+g.gid)?' class="new"':''}>${esc(t)}</h2><p>${esc(N[0])} ${g.hp[0]} 血・答對 ${g.cor[0]}/${g.tot[0]}　｜　${esc(N[1])} ${g.hp[1]} 血・答對 ${g.cor[1]}/${g.tot[1]}</p>
- <div class="row">${reRow}</div></div>
+ <div class="row">${reRow}</div>${g.newTt?`<div class="unlock${once('ul'+g.gid)?' new':''}">${ic('crown','i')}<div><b>解鎖稱號「${esc(TITLES[g.newTt])}」</b><span class="note">到首頁點頭像旁的稱號就能戴上。</span></div><button class="btn sm main" id="wearTt" data-tt="${g.newTt}">${cfg.tt===g.newTt?'已戴上':'馬上戴上'}</button></div>`:''}</div>
  <h2 style="font-size:22px;margin-top:8px">這局的題目</h2>
  <div class="rev">${g.hist.map(h=>{const q=getQ(h.q);if(!q)return '';return `<div class="rv"><div class="w">${esc(q.sub)}・${esc(N[h.d])}${h.chg?' 蓄力':''} ${h.ok?'答對':(h.ch<0?'超時':'答錯，選了 '+L[h.ch])}${q.old?'<span class="tag">非今年老師</span>':''}</div><div>${esc(q.s)}</div><div style="margin-top:4px"><b>正解 ${q.k.map(i=>L[i]).join('、')}：</b>${esc(q.k.map(i=>q.o[i]).join('；'))}</div><details><summary>詳解</summary>${esc(q.e)}</details></div>`}).join('')||'<p class="note">這局沒有作答紀錄。</p>'}</div>`}
 function vWait(){
@@ -1044,7 +1062,7 @@ function vWait(){
  const subs=(g?.subs||[]).map(id=>DATA.find(S=>S.id===id)?.name).filter(Boolean).join('、');
  return `<div class="top"><h3>${O.quick?'配對成功':'房間'}</h3><button class="btn sm" id="quit">離開</button></div>
  <div class="panel">${code?`<p class="note">${host?'把房間碼告訴同學，他在首頁輸入就能加入':'房間碼'}</p><div class="room">${esc(code)}</div>`:''}
- <div class="plist"><div>${av(g?.av?.[0]||(host?cfg.ava:'student'),'av sm')}${host?esc(nick())+'（你，房主）':esc(opp||'房主')+'（房主）'}</div><div>${host?(opp?av(g.av?.[1],'av sm')+esc(opp):'等對手進來…'):av(cfg.ava,'av sm')+esc(nick())+'（你）'}</div></div>
+ <div class="plist"><div>${av(g?.av?.[0]||(host?cfg.ava:'student'),'av sm')}${host?esc(nick())+'（你，房主）':esc(opp||'房主')+'（房主）'}${ttText(g?.tt?.[0])?`<small class="ttl">${esc(ttText(g.tt[0]))}</small>`:''}</div><div>${host?(opp?av(g.av?.[1],'av sm')+esc(opp)+(ttText(g.tt?.[1])?`<small class="ttl">${esc(ttText(g.tt[1]))}</small>`:''):'等對手進來…'):av(cfg.ava,'av sm')+esc(nick())+'（你）'+(ttText(cfg.tt)?`<small class="ttl">${esc(ttText(cfg.tt))}</small>`:'')}</div></div>
  ${subs?`<p class="note">出題範圍：${esc(subs)}${g.old?'，含非今年老師':''}</p>`:''}
  ${host?(g.gp?'<p class="say">對手到了，<span id="cd">3</span> 秒後開始</p>':'<p>等對手進來…</p>'):(g?(g.gp&&g.gp===O.me?'<p class="say">配對成功，<span id="cd">3</span> 秒後開始</p>':(g.gp?'<p>房間已有兩人，你會在旁邊觀戰。</p>':'<p>進房中…</p>')):'<p>找房主中…如果一直沒反應，房間碼可能打錯了。</p>')}
  <p class="note">${ps.length} 人在房間裡</p><p class="note" id="nl"></p></div>`}
@@ -1090,12 +1108,14 @@ document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t||t.disabled)return;
  flash='';
  if(t.dataset.sub){const id=t.dataset.sub;cfg.subs=cfg.subs.includes(id)?cfg.subs.filter(x=>x!==id):[...cfg.subs,id];LS.set('subs',cfg.subs);lastHtml='';render();return}
+ if(t.dataset.tt!=null){const k=ttKey(t.dataset.tt);if(k&&k>stageBest())return;cfg.tt=k;LS.set('tt',k);ttOpen=false;if(g&&mode!=='online'&&g.tt)g.tt[0]=k;lastHtml='';render();return}
  if(t.dataset.ava){cfg.ava=avKey(t.dataset.ava);LS.set('ava',cfg.ava);avOpen=false;if(room)room.presence({ava:cfg.ava}).catch(()=>{});lastHtml='';render();return}
  if(t.dataset.pick!=null){act('pick',+t.dataset.pick);return}
  if(t.dataset.ans!=null){if(mode==='chal')chalAns(+t.dataset.ans);else act('ans',+t.dataset.ans);return}
  if(t.dataset.lv){const n=+t.dataset.lv;if(n>=1&&n<=NST&&n<=stageBest()+1)startStage(n);return}
  switch(t.id){
-  case 'avpick':avOpen=!avOpen;lastHtml='';render();break;
+  case 'avpick':avOpen=!avOpen;ttOpen=false;lastHtml='';render();break;
+  case 'ttpick':ttOpen=!ttOpen;avOpen=false;lastHtml='';render();break;
   case 'old':cfg.old=!cfg.old;LS.set('old',cfg.old);lastHtml='';render();break;
   case 'vb':mode='stages';g=null;lastHtml='';render();break;
   case 'vl':mode='local';newGame(['玩家一','玩家二'],cfg.subs,cfg.old,false,{av:[cfg.ava,'owl']});render();break;
