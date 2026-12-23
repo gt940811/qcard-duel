@@ -10,7 +10,7 @@ m = re.search(r'<script>\n([\s\S]*)</script>', src)
 assert m, 'inline script not found'
 js = m.group(1)
 csp = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
-       "font-src https://fonts.gstatic.com; img-src 'self' data:; "
+       "font-src https://fonts.gstatic.com; img-src 'self' data:; worker-src 'self' blob:; "
        "connect-src 'self' wss://broker.hivemq.com:8884 wss://broker.emqx.io:8084; "
        "object-src 'none'; base-uri 'none'; form-action 'none'")
 html = src[:m.start()] + '<script src="app.js"></script>' + src[m.end():]
